@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark" data-bubble="rounded">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>HYK</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+
+<!-- ======================= UYGULAMA ======================= -->
+<div id="app" class="app" hidden>
+
+  <!-- ---------- SOL: sohbet listesi ---------- -->
+  <aside class="sidebar" id="sidebar">
+    <header class="side-head">
+      <div class="brand">
+        <div class="brand-mark">HYK</div>
+        <div class="brand-name">HYK</div>
+      </div>
+      <div class="side-head-actions">
+        <button class="icon-btn" id="btnNewChat" title="Yeni sohbet">＋</button>
+        <button class="icon-btn" id="btnMenu" title="Menü">☰</button>
+      </div>
+    </header>
+
+    <div class="side-search">
+      <input class="inp search" id="searchInput" placeholder="Sohbet veya kişi ara…" autocomplete="off">
+      <div class="search-results" id="searchResults" hidden></div>
+    </div>
+
+    <div class="tabs" id="listTabs">
+      <button class="tab active" data-tab="all">Tümü</button>
+      <button class="tab" data-tab="unread">Okunmamış</button>
+      <button class="tab" data-tab="groups">Gruplar</button>
+      <button class="tab" data-tab="archived">Arşiv</button>
+    </div>
+
+    <div class="chat-list" id="chatList"></div>
+
+    <footer class="side-foot">
+      <button class="me-card" id="btnProfile">
+        <span class="av" id="myAvatar"></span>
+        <span class="me-text">
+          <b id="myNick">—</b>
+          <i id="myStatus">çevrimiçi</i>
+        </span>
+      </button>
+      <button class="icon-btn" id="btnSettings" title="Ayarlar">⚙</button>
+    </footer>
+  </aside>
+
+  <!-- ---------- ORTA: sohbet ---------- -->
+  <main class="chat-pane" id="chatPane">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-logo">HYK</div>
+      <h2>Sohbet seç</h2>
+      <p>Soldaki listeden bir sohbet aç ya da yeni bir sohbet başlat.</p>
+      <button class="btn" id="btnNewChat2">Yeni sohbet</button>
+    </div>
+
+    <div class="chat-view" id="chatView" hidden>
+      <header class="chat-head">
+        <button class="icon-btn back-btn" id="btnBack" title="Geri">←</button>
+        <div class="chat-head-info" id="chatHeadInfo">
+          <div class="av" id="chatAvatar"></div>
+          <div class="chat-head-text">
+            <div class="chat-head-name" id="chatName">—</div>
+            <div class="chat-head-sub" id="chatSub">—</div>
+          </div>
+        </div>
+        <div class="chat-head-actions">
+          <button class="icon-btn" id="btnCallAudio" title="Sesli ara">📞</button>
+          <button class="icon-btn" id="btnCallVideo" title="Görüntülü ara">🎥</button>
+          <button class="icon-btn" id="btnChatSearch" title="Sohbette ara">🔍</button>
+          <button class="icon-btn" id="btnChatInfo" title="Sohbet bilgisi">ℹ</button>
+        </div>
+      </header>
+
+      <div class="chat-search-bar" id="chatSearchBar" hidden>
+        <input class="inp" id="chatSearchInput" placeholder="Bu sohbette ara…">
+        <button class="icon-btn" id="chatSearchClose">✕</button>
+      </div>
+
+      <div class="messages" id="messages"></div>
+
+      <div class="typing-line" id="typingLine" hidden></div>
+
+      <div class="scroll-bottom" id="scrollBottom" hidden>↓ Yeni mesajlar</div>
+
+      <footer class="composer" id="composer">
+        <div class="reply-bar" id="replyBar" hidden>
+          <div class="reply-content">
+            <b id="replyNick"></b>
+            <span id="replyText"></span>
+          </div>
+          <button class="icon-btn" id="replyCancel">✕</button>
+        </div>
+
+        <div class="edit-bar" id="editBar" hidden>
+          <div class="reply-content">
+            <b>Mesajı düzenle</b>
+            <span id="editPreview"></span>
+          </div>
+          <button class="icon-btn" id="editCancel">✕</button>
+        </div>
+
+        <div class="composer-row">
+          <button class="icon-btn" id="btnAttach" title="Dosya ekle">📎</button>
+          <button class="icon-btn" id="btnEmoji" title="Emoji">😊</button>
+          <button class="icon-btn" id="btnGif" title="GIF / Çıkartma">🎁</button>
+          <button class="icon-btn" id="btnMic" title="Sesli mesaj">🎤</button>
+          <button class="icon-btn" id="btnLocation" title="Konum">📍</button>
+
+          <textarea class="msg-input" id="msgInput" rows="1" placeholder="Mesaj yaz…"></textarea>
+
+          <button class="icon-btn fmt-toggle" id="btnFormat" title="Biçimlendir">A</button>
+          <button class="send-btn" id="btnSend" title="Gönder">➤</button>
+        </div>
+
+        <div class="format-bar" id="formatBar" hidden>
+          <button data-fmt="**" title="Kalın"><b>B</b></button>
+          <button data-fmt="*" title="İtalik"><i>I</i></button>
+          <button data-fmt="~~" title="Üstü çizili"><s>S</s></button>
+          <button data-fmt="`" title="Kod">&lt;/&gt;</button>
+          <button data-fmt="```" title="Kod bloğu">▤</button>
+          <button data-fmt="list" title="Liste">• —</button>
+          <button data-fmt="poll" title="Anket">📊</button>
+        </div>
+
+        <div class="recording-bar" id="recordingBar" hidden>
+          <span class="rec-dot"></span>
+          <span id="recTime">0:00</span>
+          <span class="rec-hint">Kayıt ediliyor… bırakmak için ✓</span>
+          <button class="icon-btn" id="recCancel" title="İptal">✕</button>
+          <button class="btn" id="recSend">✓ Gönder</button>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <!-- ---------- SAĞ: sohbet bilgisi ---------- -->
+  <aside class="info-pane" id="infoPane" hidden>
+    <header class="info-head">
+      <h3>Sohbet bilgisi</h3>
+      <button class="icon-btn" id="infoClose">✕</button>
+    </header>
+    <div class="info-body" id="infoBody"></div>
+  </aside>
+</div>
+
+<!-- ======================= YÜKLEME ======================= -->
+<div class="boot" id="boot">
+  <div class="boot-logo">HYK</div>
+  <div class="boot-spinner"></div>
+</div>
+
+<!-- ======================= PANEL / MODAL KAPLARI ======================= -->
+<div class="panel" id="emojiPanel" hidden>
+  <div class="panel-head">
+    <div class="panel-tabs" id="emojiTabs"></div>
+    <button class="icon-btn" data-close-panel="emojiPanel">✕</button>
+  </div>
+  <div class="panel-body" id="emojiBody"></div>
+</div>
+
+<div class="panel" id="gifPanel" hidden>
+  <div class="panel-head">
+    <div class="panel-tabs" id="gifTabs">
+      <button class="ptab active" data-gif="stickers">Çıkartma</button>
+      <button class="ptab" data-gif="gifs">GIF</button>
+    </div>
+    <button class="icon-btn" data-close-panel="gifPanel">✕</button>
+  </div>
+  <div class="gif-search" id="gifSearchWrap" hidden>
+    <input class="inp" id="gifSearchInput" placeholder="GIF ara…">
+  </div>
+  <div class="panel-body" id="gifBody"></div>
+</div>
+
+<div class="panel" id="attachPanel" hidden>
+  <div class="panel-head">
+    <div class="panel-tabs"><span class="ptab active">Ekle</span></div>
+    <button class="icon-btn" data-close-panel="attachPanel">✕</button>
+  </div>
+  <div class="attach-grid">
+    <button data-attach="image"><span>🖼</span>Fotoğraf</button>
+    <button data-attach="video"><span>🎬</span>Video</button>
+    <button data-attach="file"><span>📎</span>Dosya</button>
+    <button data-attach="location"><span>📍</span>Konum</button>
+    <button data-attach="poll"><span>📊</span>Anket</button>
+    <button data-attach="contact"><span>👤</span>Kişi</button>
+  </div>
+</div>
+
+<input type="file" id="fileImage" accept="image/*" hidden>
+<input type="file" id="fileVideo" accept="video/*" hidden>
+<input type="file" id="fileAny" hidden>
+
+<!-- ======================= ARAMA MODAL ======================= -->
+<div class="modal-back" id="searchModal" hidden>
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3>Yeni sohbet</h3>
+      <button class="icon-btn" id="searchModalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <input class="inp" id="newChatSearch" placeholder="Kullanıcı adı veya takma ad ara…" autocomplete="off">
+      <div class="search-list" id="newChatResults"></div>
+      <div class="or-line"><span>veya</span></div>
+      <button class="btn ghost full" id="btnCreateGroup">👥 Grup oluştur</button>
+      <button class="btn ghost full" id="btnCreateChannel">📢 Kanal oluştur</button>
+      <button class="btn ghost full" id="btnJoinCode">🔗 Davet koduna katıl</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= ARAMA ÇAĞRISI ======================= -->
+<div class="call-overlay" id="callOverlay" hidden>
+  <div class="call-box">
+    <div class="call-videos">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="localVideo" autoplay playsinline muted></video>
+    </div>
+    <div class="call-info">
+      <div class="av big" id="callAvatar"></div>
+      <h2 id="callName">—</h2>
+      <p id="callStatus">Aranıyor…</p>
+      <div class="call-timer" id="callTimer"></div>
+    </div>
+    <div class="call-actions">
+      <button class="call-btn" id="callMute" title="Sessize al">🎙</button>
+      <button class="call-btn" id="callCam" title="Kamera">🎥</button>
+      <button class="call-btn" id="callScreen" title="Ekran paylaş">🖥</button>
+      <button class="call-btn danger" id="callEnd" title="Kapat">📴</button>
+    </div>
+    <div class="call-incoming" id="callIncoming" hidden>
+      <button class="call-btn accept" id="callAccept">✓ Kabul</button>
+      <button class="call-btn danger" id="callReject">✕ Reddet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= ANA MENÜ ======================= -->
+<div class="dropdown" id="mainMenu" hidden>
+  <button data-menu="profile">👤 Profilim</button>
+  <button data-menu="settings">⚙ Ayarlar</button>
+  <button data-menu="starred">⭐ Yıldızlı mesajlar</button>
+  <button data-menu="archived">🗄 Arşiv</button>
+  <button data-menu="accounts">👥 Hesap değiştir</button>
+  <button data-menu="devices">💻 Oturum cihazları</button>
+  <button data-menu="newgroup">➕ Grup / kanal</button>
+  <button data-menu="logout" class="danger">🚪 Çıkış yap</button>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/ui.js"></script>
+<script src="/js/store.js"></script>
+<script src="/js/events.js"></script>
+<script src="/js/media.js"></script>
+<script src="/js/rtc.js"></script>
+<script src="/js/emoji.js"></script>
+<script src="/js/render.js"></script>
+<script src="/js/composer.js"></script>
+<script src="/js/panels.js"></script>
+<script src="/js/calls.js"></script>
+<script src="/js/app.js"></script>
+<script>App.boot();</script>
+</body>
+</html>

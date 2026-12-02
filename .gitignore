@@ -1,0 +1,5 @@
+# veri ve gizli değerler — repoya girmez
+data/
+.env
+node_modules/
+*.log

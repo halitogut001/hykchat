@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HYK — Davet</title><link rel="stylesheet" href="/css/app.css">
+<style>body{overflow:auto;display:grid;place-items:center;min-height:100vh;padding:20px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px;max-width:380px;width:100%;text-align:center}
+h1{font-size:20px;margin-bottom:6px}p{color:var(--dim);font-size:13.5px;margin-bottom:18px;line-height:1.6}
+</style></head><body>
+<div class="box">
+  <div class="brand-mark" style="width:52px;height:52px;margin:0 auto 16px;font-size:14px;border-radius:15px">HYK</div>
+  <h1>Davetlisin</h1><p id="msg">Sohbete katılmak için aşağıdaki butona bas.</p>
+  <input class="inp" id="pass" placeholder="Oda şifresi" style="margin-bottom:12px;display:none">
+  <button class="btn full" id="join">Katıl</button>
+</div>
+<script src="/js/api.js"></script><script src="/js/ui.js"></script><script src="/js/store.js"></script>
+<script>
+(async()=>{
+  const code=new URLSearchParams(location.search).get("c")||"";
+  if(!API.getToken()) return location.href="/login.html?next="+encodeURIComponent(location.pathname+location.search);
+  if(!code){ UI.$("#msg").textContent="Davet kodu bulunamadı."; UI.$("#join").disabled=true; return; }
+  const $=UI.$;
+  $("#join").onclick=async()=>{
+    try{
+      const {chat}=await API.join(code,$("#pass").value.trim());
+      location.href="/app.html";
+    }catch(e){
+      if(e.data&&e.data.needPassword){ $("#pass").style.display="block"; $("#msg").textContent="Bu oda şifreli. Şifreyi gir."; }
+      else UI.toast(e.message,"err");
+    }
+  };
+})();
+</script></body></html>

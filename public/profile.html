@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="tr" data-theme="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HYK — Profilim</title><link rel="stylesheet" href="/css/app.css">
+<style>body{overflow:auto}.wrap{max-width:640px;margin:0 auto;padding:24px 18px 60px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
+h1{font-size:20px;margin-bottom:4px}.sub{color:var(--dim);font-size:13px;margin-bottom:20px}
+label{display:block;font-size:12px;color:var(--dim);margin:12px 0 5px;font-weight:600}
+.hero{display:flex;gap:16px;align-items:center}.hero .av{width:84px;height:84px;font-size:30px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+</style></head><body>
+<div class="wrap">
+  <h1>Profilim</h1><div class="sub">Herkese açık bilgilerini düzenle</div>
+  <div class="card"><div class="hero">
+    <div class="av" id="av"></div>
+    <div style="flex:1"><div class="row">
+      <button class="btn sm" id="pickAv">Fotoğraf seç</button>
+      <button class="btn sm ghost" id="delAv">Kaldır</button>
+    </div><input type="file" id="avFile" accept="image/*" hidden></div>
+  </div></div>
+  <div class="card">
+    <label>Takma ad</label><input class="inp" id="nick">
+    <label>Kullanıcı adı</label><input class="inp" id="user">
+    <label>E-posta (gizli)</label><input class="inp" id="mail">
+    <label>Biyografi</label><textarea class="inp" id="bio" rows="3"></textarea>
+    <label>Durum mesajı</label><input class="inp" id="cstatus" placeholder="Şu an ne yapıyorsun?">
+    <label>Durum</label><select class="inp" id="status">
+      <option value="online">Çevrimiçi</option><option value="away">Uzakta</option>
+      <option value="busy">Meşgul</option><option value="dnd">Rahatsız etme</option>
+      <option value="invisible">Gizli</option></select>
+    <div class="row" style="margin-top:18px">
+      <button class="btn" id="save">Kaydet</button>
+      <button class="btn ghost" onclick="location.href='/app.html'">Sohbetlere dön</button>
+    </div>
+  </div>
+</div>
+<script src="/js/api.js"></script><script src="/js/ui.js"></script><script src="/js/store.js"></script>
+<script>
+(async()=>{
+  if(!API.getToken()) return location.href="/login.html";
+  const {user}=await API.me(); Store.me=user;
+  const $=UI.$;
+  $("#nick").value=user.nick; $("#user").value=user.user; $("#mail").value=user.mail||"";
+  $("#bio").value=user.bio||""; $("#cstatus").value=user.customStatus||""; $("#status").value=user.status||"online";
+  const av=$("#av"); av.style.background=UI.colorFor(user.user);
+  const draw=u=>{av.innerHTML=""; if(u.avatar){const i=document.createElement("img");i.src=u.avatar;av.appendChild(i);} else av.textContent=UI.initials(u.nick);};
+  draw(user);
+  $("#pickAv").onclick=()=>$("#avFile").click();
+  $("#avFile").onchange=async e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const d=await Media.compressImage(f,400,0.85);
+    try{ const r=await API.updateProfile({avatar:d}); draw(r.user); UI.toast("Fotoğraf güncellendi","ok"); }catch(err){UI.toast(err.message,"err");}
+  };
+  $("#delAv").onclick=async()=>{ try{ const r=await API.updateProfile({avatar:null}); draw(r.user);}catch(e){UI.toast(e.message,"err");} };
+  $("#save").onclick=async()=>{
+    try{
+      const r=await API.updateProfile({nick:$("#nick").value,user:$("#user").value,mail:$("#mail").value,bio:$("#bio").value,customStatus:$("#cstatus").value,status:$("#status").value});
+      Store.me=r.user; UI.toast("Kaydedildi","ok"); draw(r.user);
+    }catch(e){UI.toast(e.message,"err");}
+  };
+})();
+</script></body></html>

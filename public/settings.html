@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="tr" data-theme="dark" data-bubble="rounded"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HYK — Ayarlar</title><link rel="stylesheet" href="/css/app.css">
+<style>body{overflow:auto}.wrap{max-width:640px;margin:0 auto;padding:24px 18px 60px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
+h1{font-size:20px;margin-bottom:4px}.sub{color:var(--dim);font-size:13px;margin-bottom:20px}
+label{display:block;font-size:12px;color:var(--dim);margin:14px 0 5px;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:14px}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim2);margin-bottom:10px}
+input[type=range]{width:100%}
+</style></head><body>
+<div class="wrap">
+  <h1>Ayarlar</h1><div class="sub">Görünüm ve bildirimler</div>
+  <div class="card"><h3>Görünüm</h3>
+    <label>Yazı boyutu: <b id="fsLbl">15px</b></label><input type="range" id="fs" min="12" max="22" step="1">
+    <label>Baloncuk stili</label>
+    <select class="inp" id="bubble"><option value="rounded">Yuvarlak</option><option value="sharp">Keskin</option><option value="soft">Çok yuvarlak</option></select>
+    <label>Vurgu rengi</label><input type="color" id="accent" style="width:70px;height:38px;border-radius:8px;border:1px solid var(--line);background:none">
+    <label>Tema</label>
+    <select class="inp" id="theme"><option value="dark">Koyu</option><option value="light">Açık</option><option value="midnight">Gece moru</option></select>
+    <label>Sohbet duvar kağıdı (URL)</label><input class="inp" id="wp" placeholder="https://... (boş = yok)">
+  </div>
+  <div class="card"><h3>Bildirimler</h3>
+    <div class="sw"><span>Bildirim sesi</span><input type="checkbox" id="sound"></div>
+    <div class="sw"><span>Masaüstü bildirimi</span><input type="checkbox" id="desk"></div>
+    <div class="sw"><span>Mesaj önizlemesi</span><input type="checkbox" id="prev"></div>
+    <div class="sw" style="border:0"><span>Enter ile gönder</span><input type="checkbox" id="enter"></div>
+  </div>
+  <div class="card"><h3>Güvenlik</h3>
+    <label>Mevcut şifre</label><input class="inp" type="password" id="cur">
+    <label>Yeni şifre</label><input class="inp" type="password" id="new">
+    <div class="row" style="margin-top:14px"><button class="btn" id="chpass">Şifreyi değiştir</button>
+    <button class="btn ghost" id="devices">Oturum cihazları</button></div>
+  </div>
+  <button class="btn ghost" onclick="location.href='/app.html'">Sohbetlere dön</button>
+</div>
+<script src="/js/api.js"></script><script src="/js/ui.js"></script><script src="/js/store.js"></script>
+<script>
+(async()=>{
+  if(!API.getToken()) return location.href="/login.html";
+  const $=UI.$; const p=Prefs.load();
+  $("#fs").value=p.fontSize; $("#fsLbl").textContent=p.fontSize+"px";
+  $("#bubble").value=p.bubbleStyle; $("#accent").value=p.accent; $("#theme").value=p.theme; $("#wp").value=p.wallpaper||"";
+  $("#sound").checked=p.soundOn; $("#desk").checked=p.desktopNotif; $("#prev").checked=p.previews; $("#enter").checked=p.enterToSend;
+  $("#fs").oninput=e=>{Prefs.set("fontSize",+e.target.value); $("#fsLbl").textContent=e.target.value+"px";};
+  $("#bubble").onchange=e=>Prefs.set("bubbleStyle",e.target.value);
+  $("#accent").oninput=e=>Prefs.set("accent",e.target.value);
+  $("#theme").onchange=e=>Prefs.set("theme",e.target.value);
+  $("#wp").onchange=e=>Prefs.set("wallpaper",e.target.value.trim());
+  $("#sound").onchange=e=>Prefs.set("soundOn",e.target.checked);
+  $("#desk").onchange=async e=>{Prefs.set("desktopNotif",e.target.checked); if(e.target.checked&&"Notification"in window) await Notification.requestPermission();};
+  $("#prev").onchange=e=>Prefs.set("previews",e.target.checked);
+  $("#enter").onchange=e=>Prefs.set("enterToSend",e.target.checked);
+  $("#chpass").onclick=async()=>{
+    try{ await API.changePass($("#cur").value,$("#new").value); UI.toast("Şifre değişti","ok"); $("#cur").value="";$("#new").value=""; }
+    catch(e){UI.toast(e.message,"err");}
+  };
+  $("#devices").onclick=async()=>{
+    const {sessions}=await API.sessions();
+    UI.modal({title:"Oturum cihazları",body:sessions.map(s=>`<div class="sr-item" style="justify-content:space-between"><div><div>💻 ${UI.esc(s.device)} ${s.current?'<span style="color:var(--ok)">● bu cihaz</span>':''}</div><div class="sr-sub">${new Date(s.created).toLocaleString("tr-TR")}</div></div>${s.current?'':`<button class="btn sm danger" data-rev="${s.id}">Kapat</button>`}</div>`).join(""),
+      onMount(box){box.querySelectorAll("[data-rev]").forEach(b=>b.onclick=async()=>{await API.revokeSession(b.dataset.rev);b.closest(".sr-item").remove();UI.toast("Kapatıldı","ok");});}});
+  };
+})();
+</script></body></html>

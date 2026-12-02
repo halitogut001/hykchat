@@ -1,0 +1,31 @@
+# Render Blueprint — HYK mesajlaşma
+services:
+  - type: web
+    name: hykchat
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm install
+    startCommand: node server.cjs
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER
+        sync: false
+      - key: BREVO_SENDER_NAME
+        value: HYK
+      - key: SHOW_RESET_CODE
+        value: "0"
+    disk:
+      name: hyk-data
+      mountPath: /var/data
+      sizeGB: 1

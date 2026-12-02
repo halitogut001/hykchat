@@ -1,0 +1,14 @@
+{
+  "name": "hykchat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HYK — mesajlaşma uygulaması",
+  "main": "server.cjs",
+  "scripts": {
+    "start": "node server.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}

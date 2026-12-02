@@ -1,0 +1,154 @@
+// server.cjs — HYK mesajlaşma sunucusu (modüler)
+const fs = require("fs");
+const path = require("path");
+const http = require("http");
+
+/* ---------- .env yükle ---------- */
+function loadEnv() {
+  const f = path.join(__dirname, ".env");
+  if (!fs.existsSync(f)) return;
+  fs.readFileSync(f, "utf8").split(/\r?\n/).forEach((line) => {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/i);
+    if (!m) return;
+    if (process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+  });
+}
+loadEnv();
+
+const { load, saveNow, DB_FILE } = require("./lib/db.cjs");
+const { json, readBody, serveStatic } = require("./lib/http.cjs");
+const A = require("./lib/auth.cjs");
+const authRoutes = require("./lib/routes/auth.cjs");
+const chatRoutes = require("./lib/routes/chat.cjs");
+const liveRoutes = require("./lib/routes/live.cjs");
+
+const PORT = parseInt(process.env.PORT || "5177", 10);
+const ROOT = __dirname;
+const PUBLIC = path.join(__dirname, "public");
+const MEDIA_DIR = path.join(process.env.DATA_DIR || path.join(ROOT, "data"), "media");
+
+if (!fs.existsSync(MEDIA_DIR)) fs.mkdirSync(MEDIA_DIR, { recursive: true });
+
+/* ---------- örnek veri (ilk açılışta) ---------- */
+function seed() {
+  const db = load();
+  if (db.users.length === 0) {
+    const mk = (user, nick, mail, pass, bio) => {
+      const h = A.hashPass(pass);
+      return {
+        user, nick, mail, salt: h.salt, hash: h.hash,
+        avatar: null, cover: null, bio: bio || "", phone: "", birthday: "", location: "",
+        status: "online", customStatus: "", accent: "#6c8cff", theme: "dark", language: "tr",
+        notif: { messages: true, sounds: true, previews: true, mentions: true },
+        privacy: { lastSeen: "everyone", readReceipts: true, profilePhoto: "everyone" },
+        chatPrefs: {}, drafts: {}, created: Date.now(), lastSeen: Date.now(),
+      };
+    };
+    db.users.push(mk("hyk", "HYK", "hyk@example.com", "123456", "Merhaba, HYK kullanıyorum."));
+    db.users.push(mk("test_k", "Test Kullanıcı", "test@example.com", "123456", "Test hesabı."));
+    saveNow(db);
+    console.log("Örnek kullanıcılar oluşturuldu: hyk / test_k (şifre 123456)");
+  }
+}
+
+/* ---------- sunucu ---------- */
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://" + (req.headers.host || "localhost"));
+  const p = url.pathname;
+
+  // CORS ön kontrol
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Max-Age": "86400",
+    });
+    return res.end();
+  }
+
+  try {
+    /* ---- medya servisi ---- */
+    if (p.startsWith("/media/")) {
+      const name = path.basename(p);
+      const full = path.join(MEDIA_DIR, name);
+      if (!fs.existsSync(full)) return json(res, 404, { error: "Dosya yok." });
+      const ext = path.extname(full).toLowerCase();
+      const types = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".pdf": "application/pdf", ".zip": "application/zip", ".txt": "text/plain; charset=utf-8" };
+      const stat = fs.statSync(full);
+      res.writeHead(200, {
+        "Content-Type": types[ext] || "application/octet-stream",
+        "Content-Length": stat.size,
+        "Cache-Control": "public, max-age=31536000",
+        "Access-Control-Allow-Origin": "*",
+      });
+      return fs.createReadStream(full).pipe(res);
+    }
+
+    /* ---- API ---- */
+    if (p.startsWith("/api/")) {
+      // health
+      if (p === "/api/health") {
+        const db = load();
+        return json(res, 200, { ok: true, users: db.users.length, chats: db.chats.length, messages: db.messages.length, online: require("./lib/realtime.cjs").onlineUsers().length, ts: Date.now() });
+      }
+
+      // canlı akış (SSE) — kendi cevabını yazar
+      if (p === "/api/events") {
+        const handled = await liveRoutes.handle(req, res, p, url);
+        if (handled === true) return;
+        // SSE yanıtı zaten yazıldıysa ikinci kez başlık yazmaya çalışma
+        if (res.headersSent) return;
+      }
+
+      // sıra önemli: canlı akış modülü en sonda değil, ama SSE dalını yukarıda
+      // hallettik; burada bir modül null dönerse sıradakine geçilir.
+      const mods = [authRoutes, chatRoutes, liveRoutes];
+      for (let i = 0; i < mods.length; i++) {
+        const out = await mods[i].handle(req, res, p, url);
+        if (out !== null && out !== undefined) return;
+        if (res.headersSent) return;
+      }
+      return json(res, 404, { error: "Bilinmeyen uç: " + p });
+    }
+
+    /* ---- statik ---- */
+    // ana giriş: uygulama (oturum yoksa app.js login'e yönlendirir)
+    if (p === "/" || p === "/index.html") return serveStatic(PUBLIC, "/index.html", res);
+    // /css, /js, /img → public
+    if (/^\/(css|js|img|fonts|assets)\//.test(p)) return serveStatic(PUBLIC, p, res);
+    if (p.endsWith(".webmanifest")) return serveStatic(PUBLIC, p, res);
+    // kökteki diğer html dosyaları (login.html, contact.html, join.html …)
+    if (p.endsWith(".html") || p === "/manifest.webmanifest" || p.endsWith(".webmanifest")) {
+      if (fs.existsSync(path.join(PUBLIC, p))) return serveStatic(PUBLIC, p, res);
+      return serveStatic(ROOT, p, res);
+    }
+    return serveStatic(PUBLIC, p, res);
+  } catch (e) {
+    if (res.headersSent) {
+      // yanıt zaten yazıldı (SSE gibi): sadece günlüğe düş
+      if (e && e.code !== "ERR_HTTP_HEADERS_SENT") console.error("Yanıt sonrası hata:", e.message);
+      try { res.end(); } catch (e2) {}
+      return;
+    }
+    console.error("Sunucu hatası:", e);
+    if (!res.headersSent) json(res, 500, { error: "Sunucu hatası: " + e.message });
+    else try { res.end(); } catch (e2) {}
+  }
+});
+
+/* ---------- başlat ---------- */
+seed();
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`HYK sunucusu çalışıyor → http://127.0.0.1:${PORT}`);
+  console.log(`Veritabanı: ${DB_FILE}`);
+});
+
+server.on("error", (e) => {
+  if (e.code === "EADDRINUSE") console.error(`Port ${PORT} kullanımda. .env içindeki PORT'u değiştir.`);
+  else console.error("Sunucu hatası:", e.message);
+});
+
+process.on("SIGINT", () => { saveNow(); process.exit(0); });
+process.on("SIGTERM", () => { saveNow(); process.exit(0); });
