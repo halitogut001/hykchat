@@ -60,6 +60,7 @@ const API = (() => {
     stars: () => call("GET", "/api/stars"),
     chatPrefs: (id, b) => call("POST", `/api/chats/${id}/prefs`, b),
     leaveChat: (id) => call("POST", `/api/chats/${id}/leave`),
+    clearChat: (id) => call("POST", `/api/chats/${id}/clear`),
     members: (id, b) => call("POST", `/api/chats/${id}/members`, b),
     invite: (id) => call("POST", `/api/chats/${id}/invite`),
     join: (code, password) => call("POST", "/api/join", { code, password }),

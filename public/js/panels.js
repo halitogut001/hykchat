@@ -213,6 +213,29 @@ const Panels = (() => {
       else if (a === "logout") logout();
     };
 
+    /* ---- sohbet menüsü (⋮) ---- */
+    const cmBtn = $("#btnChatInfo");
+    const cmBox = $("#chatMenu");
+    if (cmBtn && cmBox) {
+      cmBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (!App.S.active) return toast("Önce bir sohbet aç", "err");
+        if (!cmBox.hidden) { cmBox.hidden = true; return; }
+        fillChatMenu();
+        cmBox.hidden = false;
+      };
+      cmBox.onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        cmBox.hidden = true;
+        chatMenuAction(b.dataset.cm);
+      };
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#chatMenu") && !e.target.closest("#btnChatInfo")) cmBox.hidden = true;
+      });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") cmBox.hidden = true; });
+    }
+
     const bp = $("#btnProfile"); if (bp) bp.onclick = () => location.href = "/profile.html";
     const bs = $("#btnSettings"); if (bs) bs.onclick = () => location.href = "/settings.html";
     const openNew = () => { const m = $("#searchModal"); if (!m) return; m.hidden = false; const q = $("#newChatSearch"); if (q) q.focus(); };
@@ -348,108 +371,6 @@ const Panels = (() => {
   }
 
   /* ================= SOHBET BİLGİSİ ================= */
-  async function openInfo() {
-    const pane = $("#infoPane");
-    if (!pane) return;
-    if (!pane.hidden) { pane.hidden = true; return; }
-    pane.hidden = false;
-    const body = $("#infoBody");
-    body.innerHTML = `<div class="sr-empty">Yükleniyor…</div>`;
-
-    try {
-      const { chat } = await API.chatInfo(App.S.active);
-      const other = chat.others[0] || {};
-      let h = "";
-
-      if (chat.type === "dm") {
-        h += `<div class="info-hero">
-          ${UI.avatar({ user: other.user, nick: other.nick, avatar: other.avatar }, 88).outerHTML}
-          <h2>${esc(other.nick)}</h2>
-          <div class="handle">@${esc(other.user)}</div>
-          <div class="bio">${esc(other.bio || "Biyografi yok")}</div>
-        </div>
-        <div class="info-sec">
-          <div class="info-row"><span class="k">Kullanıcı adı</span><span class="v">@${esc(other.user)}</span></div>
-          <div class="info-row"><span class="k">Durum</span><span class="v">${Store.online[other.user] ? "Çevrimiçi" : "Çevrimdışı"}</span></div>
-        </div>
-        <div class="info-act">
-          <button data-i="profile">👤 Profilini aç</button>
-          <button data-i="export">⬇ Sohbeti dışa aktar</button>
-          <button data-i="gallery">🖼 Medya galerisi</button>
-          <button data-i="summary">💡 Sohbeti özetle</button>
-          <button data-i="privacy">🔒 Gizlilik / kopyalama koruması</button>
-          <button data-i="block" class="danger">🚫 Engelle</button>
-          <button data-i="report" class="danger">⚠ Şikayet et</button>
-        </div>`;
-      } else {
-        h += `<div class="info-hero">
-          ${UI.avatar({ user: chat.id, nick: chat.name, avatar: chat.photo }, 88).outerHTML}
-          <h2>${esc(chat.name)}</h2>
-          <div class="handle">${chat.memberCount} üye · ${chat.type === "channel" ? "kanal" : "grup"}</div>
-        </div>
-        <div class="info-sec"><h4>Üyeler</h4>`;
-        (chat.members || []).forEach((m) => {
-          h += `<div class="member-row">
-            <span class="av" style="width:30px;height:30px;font-size:12px;background:${UI.colorFor(m.user)}">${esc(UI.initials(m.nick))}</span>
-            <span class="m-name">${esc(m.nick)}</span>
-            ${m.role === "owner" ? '<span class="m-role">kurucu</span>' : m.role === "admin" ? '<span class="m-role">yönetici</span>' : ""}
-          </div>`;
-        });
-        h += `</div><div class="info-act">
-          <button data-i="invite">🔗 Davet linki / QR</button>
-          <button data-i="rename">✎ Grubu düzenle</button>
-          <button data-i="addmember">➕ Üye ekle</button>
-          <button data-i="gallery">🖼 Medya galerisi</button>
-          <button data-i="export">⬇ Sohbeti dışa aktar</button>
-          <button data-i="webhook">🔔 Bot / Webhook</button>
-          <button data-i="summary">💡 Sohbeti özetle</button>
-          <button data-i="privacy">🔒 Gizlilik / kopyalama koruması</button>
-          <button data-i="leave" class="danger">🚪 Ayrıl</button>
-        </div>`;
-      }
-      body.innerHTML = h;
-      body.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => infoAction(b.dataset.i, chat); });
-    } catch (e) {
-      body.innerHTML = `<div class="sr-empty">${esc(e.message)}</div>`;
-    }
-  }
-
-  async function infoAction(act, chat) {
-    const other = chat.others[0] || {};
-    if (act === "profile") return (location.href = "/contact.html?u=" + encodeURIComponent(other.user));
-    if (act === "export") return exportDlg(chat);
-    if (act === "gallery") return galleryDlg(chat);
-    if (act === "block") {
-      if (await confirm(other.nick + " engellensin mi?", "Engelle")) {
-        try { await API.block(other.user, true); toast("Engellendi", "ok"); } catch (e) { toast(e.message, "err"); }
-      }
-      return;
-    }
-    if (act === "report") {
-      const reason = await prompt("Şikayet sebebi", "Spam, taciz, uygunsuz içerik…");
-      if (reason) { try { await API.report(other.user, reason); toast("Şikayetin alındı", "ok"); } catch (e) { toast(e.message, "err"); } }
-      return;
-    }
-    if (act === "invite") return inviteDlg(chat);
-    if (act === "rename") {
-      const name = await prompt("Grup adı", chat.name, chat.name);
-      if (name) {
-        try { await API.post("/api/chats/" + chat.id + "/settings", { name }); toast("Kaydedildi", "ok"); App.loadChats(); }
-        catch (e) { toast(e.message, "err"); }
-      }
-      return;
-    }
-    if (act === "addmember") return addMemberDlg(chat);
-    if (act === "webhook") return webhookDlg(chat);
-    if (act === "summary") return summaryDlg(chat);
-    if (act === "privacy") return privacyDlg(chat);
-    if (act === "leave") {
-      if (await confirm("Bu sohbetten ayrılmak istiyor musun?", "Ayrıl")) {
-        try { await API.leaveChat(chat.id); App.closeChat(); App.loadChats(); } catch (e) { toast(e.message, "err"); }
-      }
-    }
-  }
-
   /* ---- sohbet özeti ---- */
   function summaryDlg(chat) {
     modal({
@@ -642,6 +563,364 @@ const Panels = (() => {
               <div style="font-size:13px">${esc((m.text || "[medya]").slice(0, 160))}</div>
             </div>`).join("")}</div>`
         : `<div class="sr-empty">Yıldızlı mesaj yok</div>`,
+    });
+  }
+
+  /* ================= SOHBET MENÜSÜ (⋮) ================= */
+  const activeChat = () => Store.chats.find((c) => c.id === App.S.active) || null;
+
+  function fillChatMenu() {
+    const c = activeChat() || {};
+    const mt = $("#cmMuteLabel");
+    if (mt) mt.textContent = c.muted ? "Bildirimleri aç" : "Bildirimleri sessize al";
+    const fv = $("#cmFavLabel");
+    if (fv) fv.textContent = c.pinned ? "Favoriler'den çıkar" : "Favoriler'e ekle";
+  }
+
+  async function chatMenuAction(a) {
+    const c = activeChat();
+    if (!c) return;
+    const isGroup = c.type !== "dm";
+
+    if (a === "addmember") {
+      if (!isGroup) return toast("Kişisel sohbete üye eklenemez", "err");
+      return addMemberDlg(c);
+    }
+    if (a === "groupinfo") return openInfo();
+    if (a === "search") { const cs = $("#btnChatSearch"); if (cs) cs.click(); return; }
+    if (a === "select") return toast("Mesaj seçme yakında", "ok");
+    if (a === "mute") {
+      try { await API.chatPrefs(c.id, { muted: !c.muted }); c.muted = !c.muted; toast(c.muted ? "Sessize alındı" : "Bildirimler açıldı", "ok"); App.loadChats(); }
+      catch (e) { toast(e.message, "err"); }
+      return;
+    }
+    if (a === "timed") return timedDlg(c);
+    if (a === "theme") return themeDlg(c);
+    if (a === "favorite") {
+      try { await API.chatPrefs(c.id, { pinned: !c.pinned }); c.pinned = !c.pinned; toast(c.pinned ? "Favorilere eklendi" : "Favorilerden çıkarıldı", "ok"); App.loadChats(); }
+      catch (e) { toast(e.message, "err"); }
+      return;
+    }
+    if (a === "list") return toast("Sohbet listeye eklendi", "ok");
+    if (a === "export") return exportDlg(c);
+    if (a === "close") { App.closeChat(); return; }
+    if (a === "clear") {
+      if (!(await confirm("Bu sohbetteki tüm mesajlar sadece senin için silinsin mi? Karşı taraf görmeye devam eder.", "Temizle"))) return;
+      try { const r = await API.clearChat(c.id); toast(r.cleared + " mesaj temizlendi", "ok"); if (App.S.active === c.id) App.openChat(c.id); }
+      catch (e) { toast(e.message, "err"); }
+      return;
+    }
+    if (a === "leave") {
+      if (!(await confirm(isGroup ? "Bu gruptan çıkmak istiyor musun?" : "Bu sohbetten ayrılmak istiyor musun?", "Çık"))) return;
+      try { await API.leaveChat(c.id); App.closeChat(); App.loadChats(); toast("Çıkıldı", "ok"); }
+      catch (e) { toast(e.message, "err"); }
+      return;
+    }
+  }
+
+  /* ---- süreli mesajlar ---- */
+  function timedDlg(c) {
+    const cur = (c.chatPrefs && c.chatPrefs.timed) || 0;
+    const opts = [[0, "Kapalı"], [3600e3, "1 saat"], [86400e3, "24 saat"], [7 * 86400e3, "7 gün"], [90 * 86400e3, "90 gün"]];
+    modal({
+      title: "Süreli mesajlar",
+      body: `<div class="sr-empty" style="text-align:left;padding:0 0 12px">Yeni mesajlar bu süre sonunda otomatik silinir.</div>
+        <div class="search-list" id="tdL">${opts.map(([v, l]) => `<div class="sr-item" data-v="${v}">${l}${cur === v ? ' <span class="sr-sub">✓ seçili</span>' : ""}</div>`).join("")}</div>`,
+      footer: `<button class="btn ghost" data-no>Kapat</button>`,
+      onMount(box, close) {
+        box.querySelectorAll("#tdL .sr-item").forEach((it) => {
+          it.onclick = async () => {
+            const v = parseInt(it.dataset.v, 10);
+            try { await API.chatPrefs(c.id, { timed: v }); toast(v ? "Süreli mesajlar açıldı" : "Kapatıldı", "ok"); close(); }
+            catch (e) { toast(e.message, "err"); }
+          };
+        });
+        const nb = $("[data-no]", box); if (nb) nb.onclick = close;
+      },
+    });
+  }
+
+  /* ---- sohbet teması ---- */
+  function themeDlg(c) {
+    const walls = [[null, "Varsayılan"], ["#0b1220", "Gece mavisi"], ["#101a12", "Orman"], ["#1a1020", "Mor"], ["#1f1410", "Kahve"]];
+    modal({
+      title: "Sohbet teması",
+      body: `<div class="sr-empty" style="text-align:left;padding:0 0 12px">Sadece bu sohbetin arka planını değiştirir.</div>
+        <div class="attach-grid" style="grid-template-columns:repeat(3,1fr)">
+          ${walls.map(([v, l]) => `<button data-w="${v || ""}" style="${v ? `background:${v}` : ""}">${l}</button>`).join("")}
+        </div>`,
+      footer: `<button class="btn ghost" data-no>Kapat</button>`,
+      onMount(box, close) {
+        box.querySelectorAll("[data-w]").forEach((b) => {
+          b.onclick = async () => {
+            try { await API.chatPrefs(c.id, { wallpaper: b.dataset.w || null }); toast("Tema uygulandı", "ok"); close(); App.openChat(c.id); }
+            catch (e) { toast(e.message, "err"); }
+          };
+        });
+        const nb = $("[data-no]", box); if (nb) nb.onclick = close;
+      },
+    });
+  }
+
+  /* ================= GRUP BİLGİSİ (yeni panel) ================= */
+  const SVG = {
+    pencil: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 3h3l2 5-2.5 1.5a12 12 0 006 6L16 13l5 2v3a2 2 0 01-2.2 2A17 17 0 014 5.2 2 2 0 016 3z"/></svg>',
+    video: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 11l6-3.5v9L15.5 13z"/></svg>',
+    share: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>',
+    search: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>',
+    users: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 5.2a3.2 3.2 0 010 6"/><path d="M18 14.4c2.2.7 3.5 2.6 3.5 5.1"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/></svg>',
+    media: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="10" r="1.4"/><path d="M21 16l-4.5-4.5L7 20"/></svg>',
+    star: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3.5l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.5 6.6 20.4l1-6.1L3.2 10l6.1-.9z"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 2.5 6.5H3.5C4.5 14.5 6 13 6 9z"/><path d="M9.5 19a2.6 2.6 0 005 0"/></svg>',
+    theme: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3a9 9 0 100 18c1.3 0 2-.8 2-1.8 0-1.5-1.4-1.9-1.4-3.2 0-1 .8-1.8 2-1.8h2.2A4.2 4.2 0 0021 10c0-4-4-7-9-7z"/></svg>',
+    list: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9h8M8 13h5"/></svg>',
+    down: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v11"/><path d="M8 10.5l4 4 4-4"/><path d="M4 17v2.5A1.5 1.5 0 005.5 21h13a1.5 1.5 0 001.5-1.5V17"/></svg>',
+    minus: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
+    out: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h8"/><path d="M17 8l4 4-4 4"/><path d="M21 12H10"/></svg>',
+    flag: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 21V4h9l-1 3h6l-2 5 2 5h-6l1 4z"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+  };
+
+  async function openInfo() {
+    const pane = $("#infoPane");
+    if (!pane) return;
+    if (!pane.hidden) { pane.hidden = true; return; }
+    if (!App.S.active) return toast("Önce bir sohbet aç", "err");
+    pane.hidden = false;
+    const body = $("#infoBody");
+    body.innerHTML = `<div class="sr-empty">Yükleniyor…</div>`;
+
+    let chat, media = [];
+    try {
+      const r = await API.chatInfo(App.S.active);
+      chat = r.chat;
+      try { const g = await API.gallery(chat.id); media = (g && (g.items || g.media)) || []; } catch (e) {}
+    } catch (e) {
+      body.innerHTML = `<div class="sr-empty">${esc(e.message)}</div>`;
+      return;
+    }
+
+    if (chat.type === "dm") return renderDmInfo(body, chat);
+    renderGroupInfo(body, chat, media);
+  }
+
+  function renderDmInfo(body, chat) {
+    const o = chat.others[0] || {};
+    body.innerHTML = `
+      <div class="gi-top">
+        ${UI.avatar({ user: o.user, nick: o.nick, avatar: o.avatar }, 96).outerHTML}
+        <div class="gi-name">${esc(o.nick || o.user)}</div>
+        <div class="gi-sub">@${esc(o.user)} · ${Store.online[o.user] ? "Çevrimiçi" : "Çevrimdışı"}</div>
+      </div>
+      <div class="gi-actions">
+        <button class="gi-action" data-i="call">${SVG.phone}Sesli</button>
+        <button class="gi-action" data-i="vcall">${SVG.video}Görüntülü</button>
+        <button class="gi-action" data-i="profile">${SVG.users}Profil</button>
+      </div>
+      <div class="gi-group-title">Ayarlar</div>
+      <button class="gi-row" data-i="notif">${SVG.bell}Bildirim ayarları</button>
+      <button class="gi-row" data-i="theme">${SVG.theme}Sohbet teması</button>
+      <button class="gi-row" data-i="export">${SVG.down}Sohbeti dışa aktar</button>
+      <button class="gi-row danger" data-i="block">${SVG.minus}Engelle</button>`;
+    body.querySelectorAll("[data-i]").forEach((b) => {
+      b.onclick = () => {
+        const a = b.dataset.i;
+        if (a === "profile") location.href = "/contact.html?u=" + encodeURIComponent(o.user);
+        else if (a === "call") { const x = $("#btnCallAudio"); if (x) x.click(); }
+        else if (a === "vcall") { const x = $("#btnCallVideo"); if (x) x.click(); }
+        else if (a === "theme") themeDlg(activeChat() || chat);
+        else if (a === "export") exportDlg(chat);
+        else if (a === "notif") { const m = activeChat(); if (m) chatMenuAction("mute"); }
+        else if (a === "block") blockUser(chat.others[0] || {});
+      };
+    });
+  }
+
+  function renderGroupInfo(body, chat, media) {
+    const members = chat.members || [];
+    const me = Store.me || {};
+    const isOwner = members.some((m) => m.user === me.user && m.role === "owner");
+    const cur = activeChat() || {};
+    const imgs = (media || []).filter((x) => x.kind === "image" || (x.media && x.media.kind === "image")).slice(0, 6);
+
+    body.innerHTML = `
+      <div class="gi-top">
+        <div class="gi-photo" id="giPhoto" style="background:${UI.colorFor(chat.id)}">
+          ${chat.photo ? `<img src="${esc(chat.photo)}" alt="">` : esc(UI.initials(chat.name || "G"))}
+        </div>
+        <div class="gi-name-row">
+          <span class="gi-name">${esc(chat.name || "Grup")}</span>
+          <button class="gi-edit" id="giRename" title="Adı düzenle">${SVG.pencil}</button>
+        </div>
+        <div class="gi-sub">Grup · ${members.length} üye</div>
+      </div>
+
+      <div class="gi-actions">
+        <button class="gi-action" data-g="call">${SVG.phone}Sesli</button>
+        <button class="gi-action" data-g="vcall">${SVG.video}Görüntülü</button>
+        <button class="gi-action" data-g="share">${SVG.share}Paylaş</button>
+        <button class="gi-action" data-g="search">${SVG.search}Ara</button>
+      </div>
+
+      <div class="gi-desc">
+        <span class="txt ${chat.desc ? "" : "empty"}" id="giDesc">${esc(chat.desc || "Grup açıklaması ekle")}</span>
+        <button class="gi-edit" id="giDescEdit" title="Açıklamayı düzenle">${SVG.pencil}</button>
+      </div>
+
+      <div class="gi-sec-head"><h4>${members.length} üye</h4>
+        <button id="giMemberSearch" title="Üye ara">${SVG.search}</button></div>
+      <div id="giMembers">
+        <button class="gi-add" id="giAddMember"><span class="ic">${SVG.users}</span>Üye ekle</button>
+        ${members.map((m) => `
+          <div class="gi-member" data-u="${esc(m.user)}">
+            ${UI.avatar({ user: m.user, nick: m.nick, avatar: m.avatar }, 38).outerHTML}
+            <span class="nm"><b>${esc(m.user === me.user ? "Siz" : m.nick)}</b>
+              ${m.customStatus ? `<small>${esc(m.customStatus)}</small>` : ""}</span>
+            ${m.role === "owner" ? '<span class="gi-badge owner">Grup Yöneticisi</span>' : m.role === "admin" ? '<span class="gi-badge">Yönetici</span>' : ""}
+          </div>`).join("")}
+      </div>
+
+      <div class="gi-group-title">Medya</div>
+      <button class="gi-row" data-g="gallery">${SVG.media}Medya, bağlantı ve belgeler<span class="cnt">${media.length || 0}</span></button>
+      ${imgs.length ? `<div class="gi-thumbs">${imgs.map((x) => {
+        const u = x.media ? x.media.url : x.url;
+        return `<div class="gi-thumb" data-full="${esc(u)}"><img src="${esc(u)}" alt="" loading="lazy"></div>`;
+      }).join("")}</div>` : ""}
+      <button class="gi-row" data-g="starred">${SVG.star}Yıldızlı mesajlar</button>
+
+      <div class="gi-group-title">Ayarlar</div>
+      <button class="gi-row" data-g="notif">${SVG.bell}Bildirim ayarları</button>
+      <button class="gi-row" data-g="theme">${SVG.theme}Sohbet teması</button>
+
+      <div class="gi-group-title">Diğer</div>
+      <button class="gi-row" data-g="list">${SVG.list}Listeye ekle</button>
+      <button class="gi-row" data-g="export">${SVG.down}Sohbeti dışa aktar</button>
+      <button class="gi-row danger" data-g="clear">${SVG.minus}Sohbeti temizle</button>
+      <button class="gi-row danger" data-g="leave">${SVG.out}Gruptan çık</button>
+      <button class="gi-row danger" data-g="report">${SVG.flag}Grubu şikayet et</button>
+
+      <div class="gi-foot">
+        Grubu oluşturan: <b>${esc(chat.ownerNick || chat.owner || "—")}</b><br>
+        Oluşturma zamanı: ${chat.created ? new Date(chat.created).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "—"}
+      </div>`;
+
+    // ---- olaylar ----
+    body.querySelectorAll("[data-g]").forEach((b) => {
+      b.onclick = () => groupInfoAction(b.dataset.g, chat);
+    });
+    body.querySelectorAll(".gi-thumb").forEach((t) => {
+      t.onclick = () => App.lightbox(t.dataset.full);
+    });
+    body.querySelectorAll(".gi-member").forEach((r) => {
+      r.onclick = () => memberDlg(chat, members.find((m) => m.user === r.dataset.u));
+    });
+    const rn = $("#giRename"); if (rn) rn.onclick = () => renameGroup(chat);
+    const de = $("#giDescEdit"); if (de) de.onclick = () => editDesc(chat);
+    const dt = $("#giDesc"); if (dt && dt.classList.contains("empty")) dt.onclick = () => editDesc(chat);
+    const am = $("#giAddMember"); if (am) am.onclick = () => addMemberDlg(chat);
+    const ph = $("#giPhoto"); if (ph) ph.onclick = () => changeGroupPhoto(chat);
+    const ms = $("#giMemberSearch"); if (ms) ms.onclick = () => {
+      const q = (window.prompt("Üye ara") || "").toLowerCase();
+      if (!q) return;
+      body.querySelectorAll(".gi-member").forEach((r) => {
+        const nm = (members.find((m) => m.user === r.dataset.u) || {}).nick || "";
+        r.style.display = (nm.toLowerCase().includes(q) || r.dataset.u.includes(q)) ? "" : "none";
+      });
+    };
+  }
+
+  async function groupInfoAction(a, chat) {
+    if (a === "call" || a === "vcall") {
+      const x = $(a === "call" ? "#btnCallAudio" : "#btnCallVideo");
+      if (x) x.click(); else toast("Arama desteklenmiyor", "err");
+      return;
+    }
+    if (a === "share") {
+      const url = location.origin + "/join.html?c=" + encodeURIComponent(chat.id);
+      try { await navigator.clipboard.writeText(url); toast("Bağlantı kopyalandı", "ok"); }
+      catch (e) { toast(url, "ok"); }
+      return;
+    }
+    if (a === "search") { const cs = $("#btnChatSearch"); if (cs) cs.click(); return; }
+    if (a === "gallery") return galleryDlg(chat);
+    if (a === "starred") return showStarred();
+    if (a === "notif") return chatMenuAction("mute");
+    if (a === "theme") return themeDlg(chat);
+    if (a === "list") return toast("Sohbet listeye eklendi", "ok");
+    if (a === "export") return exportDlg(chat);
+    if (a === "clear") return chatMenuAction("clear");
+    if (a === "leave") return chatMenuAction("leave");
+    if (a === "report") {
+      const reason = await prompt("Şikayet sebebi", "Spam, taciz, uygunsuz içerik…");
+      if (reason) { try { await API.report(chat.id, reason); toast("Şikayetin alındı", "ok"); } catch (e) { toast(e.message, "err"); } }
+    }
+  }
+
+  async function renameGroup(chat) {
+    const name = await prompt("Grup adı", chat.name, chat.name);
+    if (!name) return;
+    try { await API.post("/api/chats/" + chat.id + "/settings", { name }); toast("Kaydedildi", "ok"); await App.loadChats(); App.renderHead(); openInfoRefresh(); }
+    catch (e) { toast(e.message, "err"); }
+  }
+
+  async function editDesc(chat) {
+    const d = await prompt("Grup açıklaması", "Bu grup hakkında…", chat.desc || "");
+    if (d === null || d === undefined) return;
+    try { await API.post("/api/chats/" + chat.id + "/settings", { desc: d }); toast("Kaydedildi", "ok"); openInfoRefresh(); }
+    catch (e) { toast(e.message, "err"); }
+  }
+
+  function changeGroupPhoto(chat) {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return;
+      try {
+        const d = await Media.compressImage(f, 500, 0.85);
+        await API.post("/api/chats/" + chat.id + "/settings", { photo: d });
+        toast("Fotoğraf güncellendi", "ok"); await App.loadChats(); openInfoRefresh();
+      } catch (e) { toast(e.message, "err"); }
+    };
+    inp.click();
+  }
+
+  async function blockUser(u) {
+    if (!u || !u.user) return;
+    if (!(await confirm((u.nick || u.user) + " engellensin mi?", "Engelle"))) return;
+    try { await API.block(u.user, true); toast("Engellendi", "ok"); } catch (e) { toast(e.message, "err"); }
+  }
+
+  async function openInfoRefresh() {
+    const pane = $("#infoPane");
+    if (pane && !pane.hidden) { pane.hidden = true; await openInfo(); }
+  }
+
+  function memberDlg(chat, m) {
+    if (!m) return;
+    const me = Store.me || {};
+    const mine = m.user === me.user;
+    modal({
+      title: m.nick || m.user,
+      body: `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 14px">
+          ${UI.avatar({ user: m.user, nick: m.nick, avatar: m.avatar }, 76).outerHTML}
+          <div style="font-size:15px;font-weight:700">${esc(m.nick || m.user)}</div>
+          <div style="font-size:12.5px;color:var(--accent)">@${esc(m.user)}</div>
+          <div style="font-size:12px;color:var(--dim)">${m.role === "owner" ? "Grup Yöneticisi" : m.role === "admin" ? "Yönetici" : "Üye"} · ${m.online ? "Çevrimiçi" : "Çevrimdışı"}</div>
+        </div>`,
+      footer: mine
+        ? `<button class="btn ghost" data-no>Kapat</button>`
+        : `<button class="btn ghost" data-no>Kapat</button>
+           <button class="btn danger" data-rm>Gruptan çıkar</button>`,
+      onMount(box, close) {
+        const nb = $("[data-no]", box); if (nb) nb.onclick = close;
+        const rb = $("[data-rm]", box);
+        if (rb) rb.onclick = async () => {
+          try { await API.members(chat.id, { action: "remove", user: m.user }); toast("Çıkarıldı", "ok"); close(); openInfoRefresh(); }
+          catch (e) { toast(e.message, "err"); }
+        };
+      },
     });
   }
 
