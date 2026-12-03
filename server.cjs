@@ -15,7 +15,7 @@ function loadEnv() {
 }
 loadEnv();
 
-const { load, saveNow, DB_FILE } = require("./lib/db.cjs");
+const { load, loadRemote, saveNow, DB_FILE, USE_PG } = require("./lib/db.cjs");
 const { json, readBody, serveStatic } = require("./lib/http.cjs");
 const A = require("./lib/auth.cjs");
 const authRoutes = require("./lib/routes/auth.cjs");
@@ -138,12 +138,16 @@ const server = http.createServer(async (req, res) => {
 });
 
 /* ---------- başlat ---------- */
-seed();
+(async () => {
+  // Supabase bağlıysa önce buluttan gerçek veriyi çek
+  await loadRemote();
+  seed();
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`HYK sunucusu çalışıyor → http://127.0.0.1:${PORT}`);
-  console.log(`Veritabanı: ${DB_FILE}`);
-});
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`HYK sunucusu çalışıyor → http://127.0.0.1:${PORT}`);
+    console.log(USE_PG ? "Veritabanı: Supabase (Postgres)" : `Veritabanı: ${DB_FILE}`);
+  });
+})();
 
 server.on("error", (e) => {
   if (e.code === "EADDRINUSE") console.error(`Port ${PORT} kullanımda. .env içindeki PORT'u değiştir.`);
