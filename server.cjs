@@ -125,6 +125,10 @@ const server = http.createServer(async (req, res) => {
     if (p === "/" || p === "/index.html") return serveStatic(PUBLIC, "/index.html", res);
     // /css, /js, /img → public
     if (/^\/(css|js|img|fonts|assets)\//.test(p)) return serveStatic(PUBLIC, p, res);
+    // favicon (tarayıcılar /favicon.ico ister)
+    if (p === "/favicon.ico" || p === "/apple-touch-icon.png" || p === "/apple-touch-icon-precomposed.png") {
+      return serveStatic(PUBLIC, "/favicon.ico", res);
+    }
     if (p.endsWith(".webmanifest")) return serveStatic(PUBLIC, p, res);
     // kökteki diğer html dosyaları (login.html, contact.html, join.html …)
     if (p.endsWith(".html") || p === "/manifest.webmanifest" || p.endsWith(".webmanifest")) {
