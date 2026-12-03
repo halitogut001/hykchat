@@ -78,9 +78,7 @@ const API = (() => {
     bot: (id, text) => call("POST", `/api/chats/${id}/bot`, { text }),
     health: () => call("GET", "/api/health"),
 
-    // çeviri / özet
-    translate: (text, to) => call("POST", "/api/translate", { text, to }),
-    translateMsg: (mid, to) => call("POST", `/api/messages/${mid}/translate`, { to }),
+    // özet
     summary: (id, sentences) => call("POST", `/api/chats/${id}/summary`, { sentences }),
     chatSettings: (id, b) => call("POST", `/api/chats/${id}/settings`, b),
     botSend: (id, text) => call("POST", `/api/chats/${id}/bot/send`, { text }),

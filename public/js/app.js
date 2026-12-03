@@ -344,7 +344,7 @@ const App = (() => {
       if (await confirm("Bu mesaj silinsin mi?", "Sil")) {
         try { await API.delMsg(mid); } catch (e) { toast(e.message, "err"); }
       }
-    } else if (act === "translate") translateMsg(m);
+    }
     else if (act === "copy") {
       if (isCopyLocked()) return copyWarn();
       copy(m.text || "");
@@ -354,39 +354,6 @@ const App = (() => {
       catch (e) { toast(e.message, "err"); }
     } else if (act === "forward") forwardDlg(m);
     else if (act === "react") reactDlg(mid);
-  }
-
-  /* ---------- çeviri ---------- */
-  async function translateMsg(m) {
-    const box = $('#messages .msg-translate[data-translate-for="' + m.id + '"]');
-    const langs = { tr: "Türkçe", en: "İngilizce", de: "Almanca", fr: "Fransızca", es: "İspanyolca", ar: "Arapça", ru: "Rusça" };
-    modal({
-      title: "Çevir",
-      body: `<div class="field"><label>Hedef dil</label>
-        <select class="inp" id="trLang">${Object.keys(langs).map((k) => `<option value="${k}"${k === "tr" ? " selected" : ""}>${langs[k]}</option>`).join("")}</select></div>
-        <div class="summary-meta">Metin: ${esc((m.text || "").slice(0, 120))}…</div>
-        <div id="trOut" style="margin-top:10px"></div>`,
-      footer: `<button class="btn ghost" data-no>Kapat</button><button class="btn" data-yes>Çevir</button>`,
-      onMount(body, close) {
-        const out = $("#trOut", body);
-        $("[data-no]", body).onclick = close;
-        $("[data-yes]", body).onclick = async () => {
-          const to = $("#trLang", body).value;
-          out.innerHTML = `<div class="sr-empty">Çevriliyor…</div>`;
-          try {
-            const r = await API.translateMsg(m.id, to);
-            const html = `<div class="summary-box">${esc(r.text)}</div>
-              ${r.note ? `<div class="summary-meta">⚠ ${esc(r.note)}</div>` : ""}`;
-            out.innerHTML = html;
-            if (box) {
-              box.hidden = false;
-              box.innerHTML = `<b>${esc(langs[to] || to)}</b>${esc(r.text)}${r.note ? `<span class="tr-note">${esc(r.note)}</span>` : ""}`;
-            }
-          } catch (e) { out.innerHTML = `<div class="sr-empty">${esc(e.message)}</div>`; }
-        };
-        $("[data-yes]", body).click();
-      },
-    });
   }
 
   /* ---------- kopyalama koruması ---------- */
@@ -592,5 +559,5 @@ const App = (() => {
     n.onclick = () => { window.focus(); if (msg) openChat(msg.chat); };
   }
 
-  return { S, boot, loadChats, openChat, closeChat, renderChats, renderHead, renderMe, renderMessages, appendMsg, bindMsgActions, markRead, scrollBottom, lightbox, updateTitle, notify, translateMsg, applyCopyLock, isCopyLocked, copyWarn };
+  return { S, boot, loadChats, openChat, closeChat, renderChats, renderHead, renderMe, renderMessages, appendMsg, bindMsgActions, markRead, scrollBottom, lightbox, updateTitle, notify, applyCopyLock, isCopyLocked, copyWarn };
 })();

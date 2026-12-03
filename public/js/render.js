@@ -188,15 +188,6 @@ const Render = (() => {
 
     col.appendChild(bubble);
 
-    /* --- çeviri kutusu (istek üzerine doldurulur) --- */
-    if (!m.deleted) {
-      const tr = document.createElement("div");
-      tr.className = "msg-translate";
-      tr.hidden = true;
-      tr.dataset.translateFor = m.id;
-      col.appendChild(tr);
-    }
-
     /* --- eylem çubuğu --- */
     if (!m.deleted) {
       const act = document.createElement("div");
@@ -208,7 +199,6 @@ const Render = (() => {
         <button data-act="forward" title="İlet">↱</button>
         ${mine ? '<button data-act="edit" title="Düzenle">✎</button>' : ""}
         ${mine ? '<button data-act="delete" title="Sil">🗑</button>' : ""}
-        ${(m.text || "").trim() ? '<button data-act="translate" title="Çevir">🌐</button>' : ""}
         <button data-act="copy" title="Kopyala">⧉</button>`;
       col.appendChild(act);
     }

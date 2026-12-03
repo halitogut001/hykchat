@@ -573,17 +573,6 @@ a:hover{text-decoration:underline}
 [data-compact="1"] .msg-row{margin-top:0}
 [data-compact="1"] .bubble{padding:6px 10px}
 
-/* ---- mesaj çeviri kutusu ---- */
-.msg-translate{
-  margin-top:4px;font-size:12.5px;line-height:1.45;color:var(--dim);
-  background:var(--panel3);border:1px dashed var(--line);border-radius:9px;
-  padding:7px 10px;max-width:min(560px,74%);
-}
-.msg-translate b{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--accent);margin-bottom:3px;font-weight:600}
-.msg-translate .tr-note{display:block;font-size:10.5px;color:var(--dim2);margin-top:4px;font-style:italic}
-.msg-row.mine .msg-translate{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.86)}
-.msg-row.mine .msg-translate b{color:#fff}
-
 /* ---- kopyalama korumalı sohbet ---- */
 .copy-lock-badge{
   display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--warn,#e0a83a);
