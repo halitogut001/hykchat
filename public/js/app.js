@@ -170,6 +170,11 @@ const App = (() => {
     S.replyTo = null;
     S.editing = null;
     $("#replyBar").hidden = true;
+    // başka sohbete geçilince seçim modu kapanır
+    if (window.Panels && Panels.toggleSelectMode) {
+      const sb = document.getElementById("selectBar");
+      if (sb && !sb.hidden) Panels.toggleSelectMode(false);
+    }
     $("#editBar").hidden = true;
     $("#emptyState").hidden = true;
     $("#chatView").hidden = false;

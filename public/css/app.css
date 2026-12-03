@@ -704,3 +704,21 @@ a:hover{text-decoration:underline}
 .gi-thumb img,.gi-thumb video{width:100%;height:100%;object-fit:cover}
 .gi-thumb .dur{position:absolute;left:4px;bottom:4px;font-size:10px;background:rgba(0,0,0,.7);color:#fff;padding:1px 4px;border-radius:4px}
 .gi-foot{font-size:11.5px;color:var(--dim2);line-height:1.6;padding:16px 8px 8px;border-top:1px solid var(--line);margin-top:14px}
+
+/* ---------- mesaj seçme modu ---------- */
+.select-bar{
+  display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--panel);
+  border-top:1px solid var(--line);flex:0 0 auto;
+}
+.select-bar[hidden]{display:none}
+.select-bar .cnt{margin-right:auto;font-size:13px;color:var(--dim);font-weight:600}
+.messages.select-mode .msg-row{cursor:pointer}
+.messages.select-mode .msg-row .bubble{position:relative}
+.messages.select-mode .msg-row.sel .bubble{
+  outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--bubble-radius);
+}
+.messages.select-mode .msg-row.sel .bubble::before{
+  content:"✓";position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;
+  background:var(--accent);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:700;
+}
+.messages.select-mode .msg-row:hover .bubble{filter:brightness(1.15)}

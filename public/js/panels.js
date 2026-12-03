@@ -213,6 +213,17 @@ const Panels = (() => {
       else if (a === "logout") logout();
     };
 
+    /* ---- sohbet başlığına tıkla → grup bilgisi ---- */
+    const headInfo = $("#chatHeadInfo");
+    if (headInfo) {
+      headInfo.onclick = () => {
+        if (!App.S.active) return;
+        const pane = $("#infoPane");
+        if (pane && !pane.hidden) { pane.hidden = true; return; }
+        openInfo();
+      };
+    }
+
     /* ---- sohbet menüsü (⋮) ---- */
     const cmBtn = $("#btnChatInfo");
     const cmBox = $("#chatMenu");
@@ -588,7 +599,7 @@ const Panels = (() => {
     }
     if (a === "groupinfo") return openInfo();
     if (a === "search") { const cs = $("#btnChatSearch"); if (cs) cs.click(); return; }
-    if (a === "select") return toast("Mesaj seçme yakında", "ok");
+    if (a === "select") { toggleSelectMode(true); return; }
     if (a === "mute") {
       try { await API.chatPrefs(c.id, { muted: !c.muted }); c.muted = !c.muted; toast(c.muted ? "Sessize alındı" : "Bildirimler açıldı", "ok"); App.loadChats(); }
       catch (e) { toast(e.message, "err"); }
@@ -601,7 +612,7 @@ const Panels = (() => {
       catch (e) { toast(e.message, "err"); }
       return;
     }
-    if (a === "list") return toast("Sohbet listeye eklendi", "ok");
+    if (a === "list") return showFavList();
     if (a === "export") return exportDlg(c);
     if (a === "close") { App.closeChat(); return; }
     if (a === "clear") {
@@ -848,7 +859,7 @@ const Panels = (() => {
     if (a === "starred") return showStarred();
     if (a === "notif") return chatMenuAction("mute");
     if (a === "theme") return themeDlg(chat);
-    if (a === "list") return toast("Sohbet listeye eklendi", "ok");
+    if (a === "list") return showFavList();
     if (a === "export") return exportDlg(chat);
     if (a === "clear") return chatMenuAction("clear");
     if (a === "leave") return chatMenuAction("leave");
@@ -884,6 +895,85 @@ const Panels = (() => {
       } catch (e) { toast(e.message, "err"); }
     };
     inp.click();
+  }
+
+  /* ================= MESAJ SEÇME MODU ================= */
+  let selectMode = false;
+  const selected = new Set();
+
+  function toggleSelectMode(on) {
+    selectMode = on;
+    selected.clear();
+    const box = $("#messages");
+    if (!box) return;
+    box.classList.toggle("select-mode", on);
+    let bar = $("#selectBar");
+    if (on && !bar) {
+      bar = document.createElement("div");
+      bar.id = "selectBar";
+      bar.className = "select-bar";
+      bar.innerHTML = `<span class="cnt" id="selCount">0 seçili</span>
+        <button class="btn sm ghost" id="selCancel">Vazgeç</button>
+        <button class="btn sm" id="selCopy">Kopyala</button>
+        <button class="btn sm danger" id="selDel">Sil</button>`;
+      $("#chatView").appendChild(bar);
+      $("#selCancel").onclick = () => toggleSelectMode(false);
+      $("#selCopy").onclick = () => {
+        if (!selected.size) return toast("Mesaj seç", "err");
+        const txt = Store.messages.filter((m) => selected.has(m.id)).map((m) => (m.nick || "") + ": " + (m.text || "[medya]")).join("\n");
+        copy(txt); toast(selected.size + " mesaj kopyalandı", "ok");
+      };
+      $("#selDel").onclick = async () => {
+        if (!selected.size) return toast("Mesaj seç", "err");
+        if (!(await confirm(selected.size + " mesaj silinsin mi? Herkesten silinecek.", "Sil"))) return;
+        for (const id of [...selected]) {
+          try { await API.delMsg(id, "all"); } catch (e) {}
+        }
+        toggleSelectMode(false);
+        App.openChat(App.S.active);
+        toast("Silindi", "ok");
+      };
+    }
+    if (bar) bar.hidden = !on;
+    box.querySelectorAll(".msg-row").forEach((r) => { r.classList.remove("sel"); });
+    const c = $("#selCount"); if (c) c.textContent = "0 seçili";
+    if (on) {
+      box.onclick = (e) => {
+        const row = e.target.closest(".msg-row");
+        if (!row) return;
+        e.preventDefault(); e.stopPropagation();
+        const id = row.dataset.id;
+        if (selected.has(id)) { selected.delete(id); row.classList.remove("sel"); }
+        else { selected.add(id); row.classList.add("sel"); }
+        const c2 = $("#selCount"); if (c2) c2.textContent = selected.size + " seçili";
+      };
+    } else {
+      box.onclick = null;
+      const bar2 = $("#selectBar"); if (bar2) bar2.remove();
+      box.classList.remove("select-mode");
+    }
+  }
+
+  /* ================= FAVORİ LİSTESİ ================= */
+  function showFavList() {
+    const favs = Store.chats.filter((c) => c.pinned);
+    modal({
+      title: "Listem",
+      body: favs.length
+        ? `<div class="search-list">${favs.map((c) => `
+            <div class="sr-item" data-c="${esc(c.id)}">
+              ${UI.avatar({ user: c.id, nick: c.name, avatar: c.photo }, 30).outerHTML}
+              <span style="margin-left:9px">${esc(c.name)}</span>
+            </div>`).join("")}</div>`
+        : `<div class="sr-empty">Listende sohbet yok.<br><br>⋮ menüsünden <b>Favoriler'e ekle</b> ile sohbet ekleyebilirsin.</div>`,
+      footer: `<button class="btn ghost" data-no>Kapat</button>`,
+      onMount(box, close) {
+        box.querySelectorAll("[data-c]").forEach((it) => {
+          it.onclick = () => { close(); App.openChat(it.dataset.c); };
+        });
+        const nb = $("[data-no]", box); if (nb) nb.onclick = close;
+      },
+    });
   }
 
   async function blockUser(u) {
@@ -924,5 +1014,5 @@ const Panels = (() => {
     });
   }
 
-  return { bind, bindSearch, bindMenu, openInfo, showStarred, toggle, logout, devicesDlg, inviteDlg, galleryDlg, exportDlg, summaryDlg, privacyDlg };
+  return { bind, bindSearch, bindMenu, openInfo, showStarred, toggle, logout, devicesDlg, inviteDlg, galleryDlg, exportDlg, summaryDlg, privacyDlg, toggleSelectMode, showFavList };
 })();
