@@ -55,7 +55,7 @@ const Composer = (() => {
       if (!ta) return;
       if (f === "list") return wrap("\n- ", "");
       if (f === "```") return wrap("\n```\n", "\n```\n");
-      // seçim yoksa: kalın/italik için yazı tipi işaretleri koyma, kullanıcıyı uyar
+      // seçim yoksa hiçbir işaret koyma: yıldız/tilde yazılmasın
       if (ta.selectionStart === ta.selectionEnd) {
         toast("Önce biçimlendirmek istediğin yazıyı seç", "err");
         ta.focus();
@@ -107,8 +107,15 @@ const Composer = (() => {
 
   function wrap(before, after) {
     const ta = $("#msgInput");
+    if (!ta) return;
     const s = ta.selectionStart, e = ta.selectionEnd;
     const sel = ta.value.slice(s, e);
+    // seçim yoksa yıldız/tilde gibi işaretler yazma — metni bozar
+    if (!sel) {
+      toast("Önce biçimlendirmek istediğin yazıyı seç", "err");
+      ta.focus();
+      return;
+    }
     ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
     const pos = s + before.length + sel.length;
     ta.setSelectionRange(pos, pos);

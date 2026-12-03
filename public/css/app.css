@@ -613,3 +613,14 @@ a:hover{text-decoration:underline}
   font-size:13.5px;cursor:pointer;
 }
 .switch-row input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+
+/* ---------- mesaj silme seçenekleri ---------- */
+.del-opts{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.del-opt{
+  display:flex;flex-direction:column;gap:3px;text-align:left;padding:11px 13px;border-radius:11px;
+  background:var(--panel);border:1px solid var(--line);transition:.14s;
+}
+.del-opt:hover{background:var(--panel3);border-color:var(--accent)}
+.del-opt b{font-size:13.5px;font-weight:650}
+.del-opt span{font-size:11.5px;color:var(--dim);line-height:1.45}
+.del-opt[data-mode="all"]:hover{border-color:var(--danger)}

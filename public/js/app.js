@@ -257,9 +257,12 @@ const App = (() => {
 
     let day = "", from = "";
     list.forEach((m) => {
+      if (m.deleted) return; // herkesten silinmiş: hiç gösterme
       const d = new Date(m.ts).toDateString();
       if (d !== day) { box.appendChild(el("div", "day-sep", UI.dayLabel(m.ts))); day = d; from = ""; }
-      box.appendChild(Render.message(m, Store.me, { showAvatar: m.from !== from }));
+      const node = Render.message(m, Store.me, { showAvatar: m.from !== from });
+      if (!node) return;
+      box.appendChild(node);
       from = m.from;
     });
     bindMsgActions();
@@ -280,7 +283,9 @@ const App = (() => {
     const lastTs = rows.length ? parseInt(rows[rows.length - 1].dataset.ts, 10) : 0;
     const day = new Date(m.ts).toDateString();
     if (lastTs && new Date(lastTs).toDateString() !== day) box.appendChild(el("div", "day-sep", UI.dayLabel(m.ts)));
-    box.appendChild(Render.message(m, Store.me, { showAvatar: m.from !== lastFrom }));
+    const node = Render.message(m, Store.me, { showAvatar: m.from !== lastFrom });
+    if (!node) return; // silinmiş mesajı ekleme
+    box.appendChild(node);
     bindMsgActions();
     const near = box.scrollHeight - box.scrollTop - box.clientHeight < 240;
     if (near || m.from === Store.me.user) scrollBottom(true);
@@ -338,9 +343,7 @@ const App = (() => {
       $("#msgInput").value = m.text || "";
       $("#msgInput").focus(); Composer.autoGrow();
     } else if (act === "delete") {
-      if (await confirm("Bu mesaj silinsin mi?", "Sil")) {
-        try { await API.delMsg(mid); } catch (e) { toast(e.message, "err"); }
-      }
+      deleteDialog(mid);
     }
     else if (act === "copy") {
       if (isCopyLocked()) return copyWarn();
@@ -351,6 +354,45 @@ const App = (() => {
       catch (e) { toast(e.message, "err"); }
     } else if (act === "forward") forwardDlg(m);
     else if (act === "react") reactDlg(mid);
+  }
+
+  /* ---------- mesaj silme: herkesten / kendinden ---------- */
+  function deleteDialog(mid) {
+    modal({
+      title: "Mesajı sil",
+      body: `<p style="color:var(--dim);font-size:13.5px;line-height:1.65;margin-bottom:4px">
+               Nasıl silmek istersin?</p>
+             <div class="del-opts">
+               <button class="del-opt" data-mode="all">
+                 <b>🗑 Herkesten sil</b>
+                 <span>Mesaj herkes için kalkar, hiçbir şey görünmez</span>
+               </button>
+               <button class="del-opt" data-mode="me">
+                 <b>🙈 Kendimden sil</b>
+                 <span>Yalnızca sen görmezsin, diğerleri görmeye devam eder</span>
+               </button>
+             </div>`,
+      footer: `<button class="btn ghost" data-no>Vazgeç</button>`,
+      onMount(box, close) {
+        $("[data-no]", box).onclick = close;
+        box.querySelectorAll("[data-mode]").forEach((b) => {
+          b.onclick = async () => {
+            const mode = b.dataset.mode;
+            close();
+            try {
+              await API.delMsg(mid, mode);
+              if (mode === "me") {
+                // kendi listemizden hemen çıkar
+                const list = Store.messages[S.active];
+                if (list) Store.messages[S.active] = list.filter((x) => x.id !== mid);
+                const row = document.querySelector(`.msg-row[data-id="${mid}"]`);
+                if (row) row.remove();
+              }
+            } catch (e) { toast(e.message, "err"); }
+          };
+        });
+      },
+    });
   }
 
   /* ---------- kopyalama koruması ---------- */
@@ -480,7 +522,14 @@ const App = (() => {
     if (i >= 0) list[i] = message;
     if (S.active !== chat) return;
     const row = $('#messages .msg-row[data-id="' + message.id + '"]');
-    if (row) { row.replaceWith(Render.message(message, Store.me, { showAvatar: true })); bindMsgActions(); }
+    // herkesten silindiyse satırı tamamen kaldır
+    if (message.deleted) {
+      if (row) row.remove();
+      return;
+    }
+    const node = Render.message(message, Store.me, { showAvatar: true });
+    if (!node) { if (row) row.remove(); return; }
+    if (row) { row.replaceWith(node); bindMsgActions(); }
     else renderMessages();
   }
 

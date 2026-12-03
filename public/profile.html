@@ -4,61 +4,202 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
 <link rel="apple-touch-icon" href="/img/icon-180.png">
 <link rel="stylesheet" href="/css/app.css">
-<style>body{overflow:auto}.wrap{max-width:640px;margin:0 auto;padding:24px 18px 60px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:14px}
-h1{font-size:20px;margin-bottom:4px}.sub{color:var(--dim);font-size:13px;margin-bottom:20px}
-label{display:block;font-size:12px;color:var(--dim);margin:12px 0 5px;font-weight:600}
-.hero{display:flex;gap:16px;align-items:center}.hero .av{width:84px;height:84px;font-size:30px}
-.row{display:flex;gap:10px;flex-wrap:wrap}
+<style>
+  body{overflow:auto;background:var(--bg)}
+  .profile-page{min-height:100vh;display:flex;flex-direction:column}
+  .pp-cover{height:170px;background:linear-gradient(120deg,#2a3560,#4f2a60,#1a2f3a);position:relative;flex:0 0 auto}
+  .pp-close{position:absolute;left:14px;top:14px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:15px;backdrop-filter:blur(8px)}
+  .pp-close:hover{background:rgba(0,0,0,.75)}
+  .pp-body{max-width:760px;width:100%;margin:0 auto;padding:0 20px 60px}
+  .pp-head{display:flex;align-items:flex-end;gap:16px;margin-top:-52px;margin-bottom:18px}
+  .pp-avatar-wrap{position:relative;flex:0 0 auto}
+  .pp-avatar{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:650;
+    color:#fff;border:4px solid var(--bg);overflow:hidden}
+  .pp-avatar img{width:100%;height:100%;object-fit:cover}
+  .pp-avatar-edit{position:absolute;right:2px;bottom:2px;width:32px;height:32px;border-radius:50%;background:var(--panel3);
+    border:2px solid var(--bg);display:grid;place-items:center;color:var(--txt);font-size:13px}
+  .pp-avatar-edit:hover{background:var(--accent);color:#fff}
+  .pp-head-text{flex:1;min-width:0;padding-bottom:4px}
+  .pp-nick{font-size:22px;font-weight:700;letter-spacing:-.3px}
+  .pp-user{font-size:13.5px;color:var(--accent);margin-top:2px}
+  .pp-btn{padding:8px 15px;border-radius:10px;font-size:13px;font-weight:600;background:var(--panel);
+    border:1px solid var(--line);color:var(--txt)}
+  .pp-btn:hover{background:var(--panel3)}
+  .pp-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pp-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
+  .pp-tabs::-webkit-scrollbar{display:none}
+  .pp-tab{padding:10px 15px;font-size:13.5px;font-weight:600;color:var(--dim);border-bottom:2px solid transparent;white-space:nowrap}
+  .pp-tab:hover{color:var(--txt)}
+  .pp-tab.active{color:var(--txt);border-bottom-color:var(--accent)}
+  .pp-pane{display:none}
+  .pp-pane.active{display:block}
+  .pp-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}
+  .pp-card h4{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);margin-bottom:14px}
+  .pp-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;font-size:14px;border-bottom:1px solid rgba(255,255,255,.04)}
+  .pp-row:last-child{border-bottom:0}
+  .pp-row .k{color:var(--dim);flex:0 0 auto}
+  .pp-row .v{text-align:right;overflow-wrap:anywhere;color:var(--txt)}
+  .pp-row .v.empty{color:var(--dim2);font-style:italic}
+  .pp-bio{font-size:14px;line-height:1.6;color:var(--txt);white-space:pre-wrap}
+  label{display:block;font-size:12px;color:var(--dim);margin:14px 0 5px;font-weight:600}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
 </style></head><body>
-<div class="wrap">
-  <h1>Profilim</h1><div class="sub">Herkese açık bilgilerini düzenle</div>
-  <div class="card"><div class="hero">
-    <div class="av" id="av"></div>
-    <div style="flex:1"><div class="row">
-      <button class="btn sm" id="pickAv">Fotoğraf seç</button>
-      <button class="btn sm ghost" id="delAv">Kaldır</button>
-    </div><input type="file" id="avFile" accept="image/*" hidden></div>
-  </div></div>
-  <div class="card">
-    <label>Takma ad</label><input class="inp" id="nick">
-    <label>Kullanıcı adı</label><input class="inp" id="user">
-    <label>E-posta (gizli)</label><input class="inp" id="mail">
-    <label>Biyografi</label><textarea class="inp" id="bio" rows="3"></textarea>
-    <label>Durum mesajı</label><input class="inp" id="cstatus" placeholder="Şu an ne yapıyorsun?">
-    <label>Durum</label><select class="inp" id="status">
-      <option value="online">Çevrimiçi</option><option value="away">Uzakta</option>
-      <option value="busy">Meşgul</option><option value="dnd">Rahatsız etme</option>
-      <option value="invisible">Gizli</option></select>
-    <div class="row" style="margin-top:18px">
-      <button class="btn" id="save">Kaydet</button>
-      <button class="btn ghost" onclick="location.href='/'">Sohbetlere dön</button>
+<div class="profile-page">
+  <div class="pp-cover">
+    <button class="pp-close" id="ppClose" title="Kapat">✕</button>
+  </div>
+
+  <div class="pp-body">
+    <div class="pp-head">
+      <div class="pp-avatar-wrap">
+        <div class="pp-avatar" id="ppAvatar"></div>
+        <button class="pp-avatar-edit" id="ppAvatarBtn" title="Fotoğrafı değiştir">📷</button>
+        <input type="file" id="avFile" accept="image/*" hidden>
+      </div>
+      <div class="pp-head-text">
+        <div class="pp-nick" id="ppNick">—</div>
+        <div class="pp-user" id="ppUser">@—</div>
+      </div>
+      <div class="row">
+        <button class="pp-btn" id="ppSettings">⚙ Ayarlar</button>
+        <button class="pp-btn" id="ppBack">Sohbetler</button>
+      </div>
+    </div>
+
+    <div class="pp-tabs">
+      <button class="pp-tab active" data-pane="genel">Genel</button>
+      <button class="pp-tab" data-pane="duzenle">Düzenle</button>
+      <button class="pp-tab" data-pane="fotograf">Fotoğraf</button>
+    </div>
+
+    <!-- GENEL -->
+    <div class="pp-pane active" id="pane-genel">
+      <div class="pp-card">
+        <h4>Biyografi</h4>
+        <div class="pp-bio" id="ppBio">Henüz bir açıklama yok.</div>
+      </div>
+      <div class="pp-card">
+        <h4>Bilgiler</h4>
+        <div class="pp-row"><span class="k">Takma ad</span><span class="v" id="gNick">—</span></div>
+        <div class="pp-row"><span class="k">Kullanıcı adı</span><span class="v" id="gUser">—</span></div>
+        <div class="pp-row"><span class="k">E-posta</span><span class="v" id="gMail">—</span></div>
+        <div class="pp-row"><span class="k">Telefon</span><span class="v" id="gPhone">—</span></div>
+        <div class="pp-row"><span class="k">Doğum tarihi</span><span class="v" id="gBirth">—</span></div>
+        <div class="pp-row"><span class="k">Durum</span><span class="v" id="gStatus">—</span></div>
+        <div class="pp-row"><span class="k">Durum mesajı</span><span class="v" id="gCustom">—</span></div>
+      </div>
+    </div>
+
+    <!-- DÜZENLE -->
+    <div class="pp-pane" id="pane-duzenle">
+      <div class="pp-card">
+        <h4>Bilgilerini düzenle</h4>
+        <label>Takma ad</label><input class="inp" id="nick">
+        <label>Kullanıcı adı</label><input class="inp" id="user">
+        <label>E-posta (gizli)</label><input class="inp" id="mail">
+        <label>Telefon (gizli)</label><input class="inp" id="phone" placeholder="+90 5xx xxx xx xx">
+        <label>Doğum tarihi (gizli)</label><input class="inp" id="birth" type="date">
+        <label>Biyografi</label><textarea class="inp" id="bio" rows="3"></textarea>
+        <label>Durum mesajı</label><input class="inp" id="cstatus" placeholder="Şu an ne yapıyorsun?">
+        <label>Durum</label><select class="inp" id="status">
+          <option value="online">Çevrimiçi</option><option value="away">Uzakta</option>
+          <option value="busy">Meşgul</option><option value="dnd">Rahatsız etme</option>
+          <option value="invisible">Gizli</option></select>
+        <div class="row" style="margin-top:18px"><button class="pp-btn primary" id="save">Kaydet</button></div>
+      </div>
+    </div>
+
+    <!-- FOTOĞRAF -->
+    <div class="pp-pane" id="pane-fotograf">
+      <div class="pp-card">
+        <h4>Profil fotoğrafı</h4>
+        <div class="row">
+          <button class="pp-btn primary" id="pickAv">Fotoğraf seç</button>
+          <button class="pp-btn" id="delAv">Kaldır</button>
+        </div>
+        <p style="font-size:12.5px;color:var(--dim);margin-top:12px;line-height:1.6">
+          Fotoğrafın 400 piksele kadar küçültülür. Telefon, doğum tarihi ve e-posta adresin
+          <b>hiç kimseye gösterilmez</b>.
+        </p>
+      </div>
     </div>
   </div>
 </div>
-<script src="/js/api.js"></script><script src="/js/ui.js"></script><script src="/js/store.js"></script>
+
+<script src="/js/api.js"></script><script src="/js/ui.js"></script><script src="/js/store.js"></script><script src="/js/media.js"></script>
 <script>
-(async()=>{
-  if(!API.getToken()) return location.href="/login.html";
-  const {user}=await API.me(); Store.me=user;
-  const $=UI.$;
-  $("#nick").value=user.nick; $("#user").value=user.user; $("#mail").value=user.mail||"";
-  $("#bio").value=user.bio||""; $("#cstatus").value=user.customStatus||""; $("#status").value=user.status||"online";
-  const av=$("#av"); av.style.background=UI.colorFor(user.user);
-  const draw=u=>{av.innerHTML=""; if(u.avatar){const i=document.createElement("img");i.src=u.avatar;av.appendChild(i);} else av.textContent=UI.initials(u.nick);};
+(async () => {
+  if (!API.getToken()) return location.href = "/login.html";
+  const { user } = await API.me(); Store.me = user;
+  const $ = UI.$;
+
+  /* ---- sekme geçişi ---- */
+  document.querySelectorAll(".pp-tab").forEach((t) => {
+    t.onclick = () => {
+      document.querySelectorAll(".pp-tab").forEach((x) => x.classList.remove("active"));
+      document.querySelectorAll(".pp-pane").forEach((x) => x.classList.remove("active"));
+      t.classList.add("active");
+      const p = $("#pane-" + t.dataset.pane);
+      if (p) p.classList.add("active");
+    };
+  });
+
+  $("#ppClose").onclick = () => location.href = "/";
+  $("#ppBack").onclick = () => location.href = "/";
+  $("#ppSettings").onclick = () => location.href = "/settings.html";
+
+  const STATUS_TR = { online: "Çevrimiçi", away: "Uzakta", busy: "Meşgul", dnd: "Rahatsız etme", invisible: "Gizli" };
+
+  function val(id, v) {
+    const n = $(id);
+    if (!n) return;
+    if (v === null || v === undefined || v === "") { n.textContent = "—"; n.classList.add("empty"); }
+    else { n.textContent = v; n.classList.remove("empty"); }
+  }
+
+  function draw(u) {
+    const av = $("#ppAvatar");
+    av.innerHTML = "";
+    av.style.background = UI.colorFor(u.user);
+    if (u.avatar) { const i = document.createElement("img"); i.src = u.avatar; av.appendChild(i); }
+    else av.textContent = UI.initials(u.nick);
+
+    $("#ppNick").textContent = u.nick || u.user;
+    $("#ppUser").textContent = "@" + u.user;
+    $("#ppBio").textContent = u.bio || "Henüz bir açıklama yok.";
+    val("#gNick", u.nick); val("#gUser", "@" + u.user); val("#gMail", u.mail);
+    val("#gPhone", u.phone); val("#gBirth", u.birthday); val("#gStatus", STATUS_TR[u.status] || "Çevrimiçi");
+    val("#gCustom", u.customStatus);
+
+    $("#nick").value = u.nick || ""; $("#user").value = u.user || "";
+    $("#mail").value = u.mail || ""; $("#phone").value = u.phone || "";
+    $("#birth").value = u.birthday || ""; $("#bio").value = u.bio || "";
+    $("#cstatus").value = u.customStatus || ""; $("#status").value = u.status || "online";
+  }
   draw(user);
-  $("#pickAv").onclick=()=>$("#avFile").click();
-  $("#avFile").onchange=async e=>{
-    const f=e.target.files[0]; if(!f) return;
-    const d=await Media.compressImage(f,400,0.85);
-    try{ const r=await API.updateProfile({avatar:d}); draw(r.user); UI.toast("Fotoğraf güncellendi","ok"); }catch(err){UI.toast(err.message,"err");}
+
+  $("#pickAv").onclick = () => $("#avFile").click();
+  $("#ppAvatarBtn").onclick = () => $("#avFile").click();
+  $("#avFile").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const d = await Media.compressImage(f, 400, 0.85);
+    try { const r = await API.updateProfile({ avatar: d }); draw(r.user); UI.toast("Fotoğraf güncellendi", "ok"); }
+    catch (err) { UI.toast(err.message, "err"); }
   };
-  $("#delAv").onclick=async()=>{ try{ const r=await API.updateProfile({avatar:null}); draw(r.user);}catch(e){UI.toast(e.message,"err");} };
-  $("#save").onclick=async()=>{
-    try{
-      const r=await API.updateProfile({nick:$("#nick").value,user:$("#user").value,mail:$("#mail").value,bio:$("#bio").value,customStatus:$("#cstatus").value,status:$("#status").value});
-      Store.me=r.user; UI.toast("Kaydedildi","ok"); draw(r.user);
-    }catch(e){UI.toast(e.message,"err");}
+  $("#delAv").onclick = async () => {
+    try { const r = await API.updateProfile({ avatar: null }); draw(r.user); UI.toast("Fotoğraf kaldırıldı", "ok"); }
+    catch (e) { UI.toast(e.message, "err"); }
+  };
+  $("#save").onclick = async () => {
+    try {
+      const r = await API.updateProfile({
+        nick: $("#nick").value, user: $("#user").value, mail: $("#mail").value,
+        phone: $("#phone").value, birthday: $("#birth").value, bio: $("#bio").value,
+        customStatus: $("#cstatus").value, status: $("#status").value,
+      });
+      Store.me = r.user; draw(r.user); UI.toast("Kaydedildi", "ok");
+    } catch (e) { UI.toast(e.message, "err"); }
   };
 })();
 </script></body></html>

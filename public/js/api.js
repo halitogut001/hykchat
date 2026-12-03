@@ -48,7 +48,7 @@ const API = (() => {
     messages: (id, before) => call("GET", `/api/chats/${id}/messages` + (before ? `?before=${before}` : "")),
     send: (id, b) => call("POST", `/api/chats/${id}/send`, b),
     editMsg: (mid, text) => call("POST", `/api/messages/${mid}/edit`, { text }),
-    delMsg: (mid) => call("POST", `/api/messages/${mid}/delete`),
+    delMsg: (mid, mode) => call("POST", `/api/messages/${mid}/delete`, { mode: mode || "all" }),
     forward: (mid, chat) => call("POST", `/api/messages/${mid}/forward`, { chat }),
     react: (mid, emoji) => call("POST", `/api/messages/${mid}/react`, { emoji }),
     vote: (mid, option) => call("POST", `/api/messages/${mid}/vote`, { option }),

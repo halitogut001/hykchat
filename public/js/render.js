@@ -118,7 +118,9 @@ const Render = (() => {
     }
 
     /* --- içerik --- */
-    if (m.deleted) {
+    // "herkesten sil" → mesaj listede hiç görünmez (yer tutucu yok)
+    if (m.deleted) return null;
+    if (false) {
       const d = document.createElement("div");
       d.className = "msg-text deleted-text";
       d.innerHTML = `<i>Bu mesaj silindi</i>`;
