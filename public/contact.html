@@ -164,7 +164,7 @@
   <div class="card notfound" id="notfound" style="display:none">
     <h2>Profil bulunamadı</h2>
     <p>Bu kullanıcı adıyla bir kişi yok ya da profil gizli.</p>
-    <button class="btn" onclick="location.href='/app.html'">Sohbetlere dön</button>
+    <button class="btn" onclick="location.href='/'">Sohbetlere dön</button>
   </div>
 </div>
 
@@ -232,11 +232,11 @@ if (!localStorage.getItem(KEY_TOKEN)){
 
 function goBack(){
   if (history.length > 1) history.back();
-  else location.href = "/app.html";
+  else location.href = "/";
 }
 $("backBtn").addEventListener("click", goBack);
 $("btnBack2").addEventListener("click", goBack);
-$("btnMessage").addEventListener("click", () => { location.href = "/app.html"; });
+$("btnMessage").addEventListener("click", () => { location.href = "/"; });
 </script>
 </body>
 </html>

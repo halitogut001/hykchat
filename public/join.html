@@ -20,7 +20,7 @@ h1{font-size:20px;margin-bottom:6px}p{color:var(--dim);font-size:13.5px;margin-b
   $("#join").onclick=async()=>{
     try{
       const {chat}=await API.join(code,$("#pass").value.trim());
-      location.href="/app.html";
+      location.href="/";
     }catch(e){
       if(e.data&&e.data.needPassword){ $("#pass").style.display="block"; $("#msg").textContent="Bu oda şifreli. Şifreyi gir."; }
       else UI.toast(e.message,"err");
