@@ -42,13 +42,25 @@ const Composer = (() => {
       $("#btnFormat").classList.toggle("active", !bar.hidden);
     };
 
+    $("#formatBar").onmousedown = (e) => {
+      // tıklama anında yazma alanı odağı/seçimi kaybolmasın
+      if (e.target.closest("button")) e.preventDefault();
+    };
     $("#formatBar").onclick = (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       const f = b.dataset.fmt;
+      const ta = $("#msgInput");
       if (f === "poll") return pollDialog();
+      if (!ta) return;
       if (f === "list") return wrap("\n- ", "");
       if (f === "```") return wrap("\n```\n", "\n```\n");
+      // seçim yoksa: kalın/italik için yazı tipi işaretleri koyma, kullanıcıyı uyar
+      if (ta.selectionStart === ta.selectionEnd) {
+        toast("Önce biçimlendirmek istediğin yazıyı seç", "err");
+        ta.focus();
+        return;
+      }
       wrap(f, f);
     };
 

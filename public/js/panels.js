@@ -201,7 +201,12 @@ const Panels = (() => {
       if (a === "profile") location.href = "/profile.html";
       else if (a === "settings") location.href = "/settings.html";
       else if (a === "starred") showStarred();
-      else if (a === "archived") { App.S.listTab = "archived"; $("#listTabs").querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.dataset.tab === "archived")); App.renderChats(); }
+      else if (a === "archived") {
+        App.S.listTab = "archived";
+        const lt = $("#listTabs");
+        if (lt) lt.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.dataset.tab === "archived"));
+        App.renderChats();
+      }
       else if (a === "accounts") accountsDlg();
       else if (a === "devices") devicesDlg();
       else if (a === "newgroup") newGroupDlg("group");
@@ -210,14 +215,21 @@ const Panels = (() => {
 
     const bp = $("#btnProfile"); if (bp) bp.onclick = () => location.href = "/profile.html";
     const bs = $("#btnSettings"); if (bs) bs.onclick = () => location.href = "/settings.html";
-    const n1 = $("#btnNewChat"); if (n1) n1.onclick = () => { $("#searchModal").hidden = false; $("#newChatSearch").focus(); };
-    const n2 = $("#btnNewChat2"); if (n2) n2.onclick = () => { $("#searchModal").hidden = false; $("#newChatSearch").focus(); };
+    const openNew = () => { const m = $("#searchModal"); if (!m) return; m.hidden = false; const q = $("#newChatSearch"); if (q) q.focus(); };
+    const n1 = $("#btnNewChat"); if (n1) n1.onclick = openNew;
+    const n2 = $("#btnNewChat2"); if (n2) n2.onclick = openNew;
+    const n4 = $("#btnNewChat4"); if (n4) n4.onclick = openNew;
     const n3 = $("#searchModalClose"); if (n3) n3.onclick = () => { $("#searchModal").hidden = true; };
     const sm = $("#searchModal"); if (sm) sm.onclick = (e) => { if (e.target.id === "searchModal") sm.hidden = true; };
 
     const g1 = $("#btnCreateGroup"); if (g1) g1.onclick = () => { $("#searchModal").hidden = true; newGroupDlg("group"); };
     const g2 = $("#btnCreateChannel"); if (g2) g2.onclick = () => { $("#searchModal").hidden = true; newGroupDlg("channel"); };
     const g3 = $("#btnJoinCode"); if (g3) g3.onclick = () => { $("#searchModal").hidden = true; joinDlg(); };
+
+    // ---- sol alt hızlı kısayollar ----
+    const qp = $("#btnQuickPerson"); if (qp) qp.onclick = openNew;
+    const qg = $("#btnQuickGroup"); if (qg) qg.onclick = () => newGroupDlg("group");
+    const qc = $("#btnQuickChannel"); if (qc) qc.onclick = () => newGroupDlg("channel");
 
     const nc = $("#newChatSearch");
     if (nc) nc.oninput = UI.debounce(async () => {
