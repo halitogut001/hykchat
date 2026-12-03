@@ -55,7 +55,7 @@ const App = (() => {
     Live.on("chat:new", loadChats);
     Live.on("chat:update", loadChats);
     Live.on("mention", onMention);
-    Live.on("rtc", Calls.onRtc);
+    Live.on("rtc", Calls.onSignal);   // önceden Calls.onRtc yazıyordu — öyle bir fonksiyon yok
     Live.connect();
 
     await loadChats();

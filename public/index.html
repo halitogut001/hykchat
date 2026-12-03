@@ -26,9 +26,21 @@
         <div class="brand-name">HYK</div>
       </div>
       <div class="side-head-actions">
-        <button class="icon-btn" id="btnNewChat" title="Yeni sohbet">＋</button>
-        <button class="icon-btn" id="btnMenu" title="Menü">☰</button>
+        <button class="icon-btn" id="btnMenu" title="Menü"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></button>
       </div>
+        <!-- ≡ menüsü (butonun altında açılır) -->
+        <div class="dropdown menu-anchored" id="mainMenu" hidden>
+          <button data-menu="newchat"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Yeni sohbet</button>
+          <button data-menu="newgroup"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 6v6M16 9h6"/></svg>Grup / kanal</button>
+          <button data-menu="profile"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c0-3.9 3.4-6.5 7.5-6.5s7.5 2.6 7.5 6.5"/></svg>Profilim</button>
+          <button data-menu="settings"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>Ayarlar</button>
+          <button data-menu="starred"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3.5l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17.5 6.6 20.4l1-6.1L3.2 10l6.1-.9z"/></svg>Yıldızlı mesajlar</button>
+          <button data-menu="archived"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="4" width="18" height="4" rx="1.5"/><path d="M5 8v11a1.5 1.5 0 001.5 1.5h11A1.5 1.5 0 0019 19V8"/><path d="M10 12h4"/></svg>Arşiv</button>
+          <button data-menu="accounts"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M17 5.2a3.2 3.2 0 010 6"/></svg>Hesap değiştir</button>
+          <button data-menu="devices"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="2.5" y="4" width="14" height="10" rx="1.8"/><path d="M6 18h7"/><rect x="17" y="9" width="4.5" height="10" rx="1.3"/></svg>Oturum cihazları</button>
+          <div class="cm-sep"></div>
+          <button data-menu="logout" class="danger"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h8"/><path d="M17 8l4 4-4 4"/><path d="M21 12H10"/></svg>Çıkış yap</button>
+        </div>
     </header>
 
     <div class="side-search">
@@ -266,16 +278,6 @@
 </div>
 
 <!-- ======================= ANA MENÜ ======================= -->
-<div class="dropdown" id="mainMenu" hidden>
-  <button data-menu="profile">👤 Profilim</button>
-  <button data-menu="settings">⚙ Ayarlar</button>
-  <button data-menu="starred">⭐ Yıldızlı mesajlar</button>
-  <button data-menu="archived">🗄 Arşiv</button>
-  <button data-menu="accounts">👥 Hesap değiştir</button>
-  <button data-menu="devices">💻 Oturum cihazları</button>
-  <button data-menu="newgroup">➕ Grup / kanal</button>
-  <button data-menu="logout" class="danger">🚪 Çıkış yap</button>
-</div>
 
 <script src="/js/api.js"></script>
 <script src="/js/ui.js"></script>

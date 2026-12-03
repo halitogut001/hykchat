@@ -187,7 +187,7 @@ const Panels = (() => {
   /* ================= MENÜ ================= */
   function bindMenu() {
     const btn = $("#btnMenu");
-    if (btn) btn.onclick = (e) => { e.stopPropagation(); const m = $("#mainMenu"); m.hidden = !m.hidden; };
+    if (btn) btn.onclick = (e) => { e.stopPropagation(); const m = $("#mainMenu"); if (m) m.hidden = !m.hidden; };
     document.addEventListener("click", (e) => {
       if (!e.target.closest("#mainMenu") && !e.target.closest("#btnMenu")) { const m = $("#mainMenu"); if (m) m.hidden = true; }
     });
@@ -198,7 +198,8 @@ const Panels = (() => {
       if (!b) return;
       mm.hidden = true;
       const a = b.dataset.menu;
-      if (a === "profile") location.href = "/profile.html";
+      if (a === "newchat") { const m2 = $("#searchModal"); if (m2) { m2.hidden = false; const q2 = $("#newChatSearch"); if (q2) q2.focus(); } }
+      else if (a === "profile") location.href = "/profile.html";
       else if (a === "settings") location.href = "/settings.html";
       else if (a === "starred") showStarred();
       else if (a === "archived") {

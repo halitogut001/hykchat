@@ -722,3 +722,15 @@ a:hover{text-decoration:underline}
   background:var(--accent);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:700;
 }
 .messages.select-mode .msg-row:hover .bubble{filter:brightness(1.15)}
+
+/* ---------- başlığa bağlı menü (≡ / ⋮) ---------- */
+.side-head{position:relative}
+.menu-anchored{
+  position:absolute;top:calc(100% - 4px);right:12px;left:auto;bottom:auto;
+  min-width:238px;max-height:calc(100vh - 110px);overflow-y:auto;z-index:400;
+}
+.menu-anchored[hidden]{display:none}
+.menu-anchored .cm-sep{height:1px;background:var(--line);margin:6px 8px}
+.menu-anchored button svg{flex:0 0 auto;color:var(--dim)}
+.menu-anchored button:hover svg{color:var(--txt)}
+.menu-anchored button.danger svg{color:var(--danger)}

@@ -101,12 +101,20 @@ const Calls = (() => {
   }
 
   function onSignal(payload) {
+    if (!payload) return;
     if (payload.kind === "offer") {
       RTC.handleIncoming(payload);
       if (Store.prefs.soundOn) UI.beep(880, 0.25);
-    } else {
-      RTC.handleSignal(payload);
+      return;
     }
+    if (payload.kind === "reject" || payload.kind === "hangup") {
+      try { RTC.handleSignal(payload); } catch (e) {}
+      const s = $("#callStatus");
+      if (s && !$("#callOverlay").hidden) s.textContent = payload.kind === "reject" ? "Reddedildi" : "Arama bitti";
+      setTimeout(hideUI, 1200);
+      return;
+    }
+    try { RTC.handleSignal(payload); } catch (e) {}
   }
 
   return { bind, startCall, onSignal, hideUI };
