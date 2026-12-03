@@ -32,22 +32,30 @@ if (!fs.existsSync(MEDIA_DIR)) fs.mkdirSync(MEDIA_DIR, { recursive: true });
 /* ---------- örnek veri (ilk açılışta) ---------- */
 function seed() {
   const db = load();
-  if (db.users.length === 0) {
-    const mk = (user, nick, mail, pass, bio) => {
-      const h = A.hashPass(pass);
-      return {
-        user, nick, mail, salt: h.salt, hash: h.hash,
-        avatar: null, cover: null, bio: bio || "", phone: "", birthday: "", location: "",
-        status: "online", customStatus: "", accent: "#6c8cff", theme: "dark", language: "tr",
-        notif: { messages: true, sounds: true, previews: true, mentions: true },
-        privacy: { lastSeen: "everyone", readReceipts: true, profilePhoto: "everyone" },
-        chatPrefs: {}, drafts: {}, created: Date.now(), lastSeen: Date.now(),
-      };
+  if (db.users.length > 0) return;
+
+  const mk = (user, nick, mail, pass, bio) => {
+    const h = A.hashPass(pass);
+    return {
+      user, nick, mail, salt: h.salt, hash: h.hash,
+      avatar: null, cover: null, bio: bio || "", phone: "", birthday: "", location: "",
+      status: "online", customStatus: "", accent: "#6c8cff", theme: "dark", language: "tr",
+      notif: { messages: true, sounds: true, previews: true, mentions: true },
+      privacy: { lastSeen: "everyone", readReceipts: true, profilePhoto: "everyone" },
+      chatPrefs: {}, drafts: {}, created: Date.now(), lastSeen: Date.now(),
     };
-    db.users.push(mk("hyk", "HYK", "hyk@example.com", "123456", "Merhaba, HYK kullanıyorum."));
-    db.users.push(mk("test_k", "Test Kullanıcı", "test@example.com", "123456", "Test hesabı."));
+  };
+
+  // İlk yönetici hesabı: kullanıcı adı ve şifre ortam değişkeninden gelir.
+  // ADMIN_USER / ADMIN_PASS yoksa örnek hesap OLUŞTURULMAZ.
+  const au = (process.env.ADMIN_USER || "").trim().toLowerCase();
+  const ap = (process.env.ADMIN_PASS || "").trim();
+  if (au && ap) {
+    db.users.push(mk(au, process.env.ADMIN_NICK || au, process.env.ADMIN_MAIL || (au + "@example.com"), ap, ""));
     saveNow(db);
-    console.log("Örnek kullanıcılar oluşturuldu: hyk / test_k (şifre 123456)");
+    console.log(`Yönetici hesabı oluşturuldu: ${au}`);
+  } else {
+    console.log("Boş veritabanı. Kayıt sayfasından ilk hesap açılabilir (ADMIN_USER/ADMIN_PASS tanımlı değil).");
   }
 }
 
