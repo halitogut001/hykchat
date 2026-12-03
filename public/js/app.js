@@ -38,17 +38,14 @@ const App = (() => {
     if (b) { b.classList.add("hide"); setTimeout(() => b.remove(), 400); }
 
     renderMe();
-    // ——— yardımcı bağlayıcılar (eski sürümden kalan isimler korunuyor) ———
-    const bindGlobal = () => bindList();
-
-    bindGlobal();
+    // ——— bağlayıcılar ———
+    // Not: sohbet listesi satırlarının tıklaması renderChats() içinde kurulur.
+    bindCopyGuard();
     Composer.bind();
     Panels.bind();
     Panels.bindSearch();
     Panels.bindMenu();
     Calls.bind();
-    bindCopyGuard();
-    bindList();
 
     Live.on("message", onMessage);
     Live.on("message:update", onUpdate);
