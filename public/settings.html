@@ -53,6 +53,18 @@ input[type=range]{width:100%}
     </div>
     <div id="bugList"></div>
   </div>
+  <div class="card" id="adminCard" hidden><h3>🛡️ Yönetim</h3>
+    <div class="sub" style="margin:0 0 10px;font-size:12px">
+      Yönetici yetkisi olan hesaplar kullanıcıları geçici veya kalıcı olarak askıya alabilir.
+      Banlanan kullanıcının açık oturumları anında kapatılır.
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <input class="inp" id="admQ" placeholder="Kullanıcı ara…" style="max-width:220px">
+      <button class="btn sm ghost" id="admRefresh">Yenile</button>
+      <span class="sub" id="admStats" style="font-size:12px;margin:0"></span>
+    </div>
+    <div id="admList"></div>
+  </div>
   <div class="card"><h3>Güvenlik</h3>
     <label>Mevcut şifre</label><input class="inp" type="password" id="cur">
     <label>Yeni şifre</label><input class="inp" type="password" id="new">
@@ -130,10 +142,100 @@ input[type=range]{width:100%}
 
       bindBotActions();
       loadBugs();
+      loadAdmin();
     } catch (e) {
       box.innerHTML = '<div class="sub" style="color:var(--err);font-size:12px">' + esc(e.message) + "</div>";
     }
   }
+
+  /* ================= YÖNETİM ================= */
+  let admUsers = [];
+  const durLabel = (b) => {
+    if (!b) return "";
+    if (b.permanent) return "kalıcı";
+    return new Date(b.until).toLocaleDateString("tr-TR");
+  };
+
+  async function loadAdmin() {
+    const card = $("#adminCard");
+    if (!card) return;
+    try {
+      const me = await API.get("/api/admin/me");
+      if (!me.admin) { card.hidden = true; return; }
+      card.hidden = false;
+      const q = ($("#admQ") && $("#admQ").value.trim()) || "";
+      const r = await API.get("/api/admin/users" + (q ? "?q=" + encodeURIComponent(q) : ""));
+      admUsers = r.users || [];
+      $("#admStats").textContent = r.total + " kullanıcı · " + r.bannedCount + " askıda";
+      const box = $("#admList");
+      if (!admUsers.length) { box.innerHTML = '<div class="sub" style="font-size:12px;margin:0">Kullanıcı yok.</div>'; return; }
+      box.innerHTML = admUsers.map((u) => {
+        const isMe = u.user === r.me;
+        const st = u.banned ? '<span style="color:var(--err);font-size:11px">⛔ askıda (' + durLabel(u.ban) + ')</span>' : (u.online ? '<span style="color:#4ade80;font-size:11px">● çevrimiçi</span>' : '<span class="sub" style="font-size:11px">çevrimdışı</span>');
+        return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px">
+          <div style="width:30px;height:30px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none">${esc((u.nick || u.user).slice(0, 1).toUpperCase())}</div>
+          <div style="flex:1;min-width:0">
+            <div>${esc(u.nick || u.user)} ${u.admin ? '<span style="font-size:10px;background:var(--accent);color:#fff;padding:1px 5px;border-radius:4px">YÖNETİCİ</span>' : ''} ${isMe ? '<span class="sub" style="font-size:11px">(sen)</span>' : ''}</div>
+            <div class="sub" style="font-size:11px;margin:0">@${esc(u.user)} · ${st}${u.banned && u.ban && u.ban.reason ? ' · ' + esc(u.ban.reason) : ''}</div>
+          </div>
+          ${u.banned
+            ? `<button class="btn sm ghost" data-admunban="${esc(u.user)}">Banı kaldır</button>`
+            : `<button class="btn sm danger" data-admban="${esc(u.user)}">Banla</button>`}
+        </div>`;
+      }).join("");
+
+      document.querySelectorAll("[data-admban]").forEach((b) => {
+        b.onclick = () => admBanDialog(b.dataset.admban);
+      });
+      document.querySelectorAll("[data-admunban]").forEach((b) => {
+        b.onclick = async () => {
+          try { await API.post("/api/admin/unban", { user: b.dataset.admunban }); UI.toast("Ban kaldırıldı", "ok"); loadAdmin(); }
+          catch (e) { UI.toast(e.message, "err"); }
+        };
+      });
+    } catch (e) {
+      card.hidden = true;
+    }
+  }
+
+  function admBanDialog(user) {
+    const dlg = document.createElement("div");
+    dlg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:9999";
+    dlg.innerHTML = `<div style="background:#12161f;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:20px;width:min(420px,92vw)">
+      <h3 style="margin:0 0 12px;font-size:16px">⛔ @${esc(user)} banlansın mı?</h3>
+      <label style="font-size:12px;color:var(--dim)">Sebep</label>
+      <input class="inp" id="bReason" placeholder="örn: spam, hakaret" style="margin-bottom:10px">
+      <label style="font-size:12px;color:var(--dim)">Süre</label>
+      <select class="inp" id="bDur" style="margin-bottom:16px">
+        <option value="1d">1 gün</option>
+        <option value="7d" selected>7 gün</option>
+        <option value="30d">30 gün</option>
+        <option value="permanent">Kalıcı</option>
+      </select>
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        <button class="btn ghost" id="bCancel">Vazgeç</button>
+        <button class="btn danger" id="bOk">Banla</button>
+      </div></div>`;
+    document.body.appendChild(dlg);
+    dlg.querySelector("#bCancel").onclick = () => dlg.remove();
+    dlg.querySelector("#bOk").onclick = async () => {
+      try {
+        await API.post("/api/admin/ban", {
+          user,
+          reason: dlg.querySelector("#bReason").value.trim(),
+          duration: dlg.querySelector("#bDur").value,
+        });
+        UI.toast("Kullanıcı askıya alındı", "ok");
+        dlg.remove();
+        loadAdmin();
+      } catch (e) { UI.toast(e.message, "err"); }
+    };
+  }
+
+  const admQEl = $("#admQ");
+  if (admQEl) admQEl.oninput = () => { clearTimeout(admQEl._t); admQEl._t = setTimeout(loadAdmin, 300); };
+  const admR = $("#admRefresh");
+  if (admR) admR.onclick = loadAdmin;
 
   let bugFilter = "open";
   async function loadBugs() {
