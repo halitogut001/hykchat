@@ -9,6 +9,128 @@ const Composer = (() => {
     ta.style.height = Math.min(ta.scrollHeight, 150) + "px";
   }
 
+  /* ============ @ ETİKET AÇILIR LİSTESİ ============
+     "@" yazınca grup üyeleri çıkar; her harfte daralır.
+     Ok tuşları + Enter/Tab ile seç, Escape ile kapat. */
+  const Mention = (() => {
+    let items = [], sel = 0, start = -1, box = null;
+
+    function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+    function candidates() {
+      const chat = (Store.chats || []).find((c) => c.id === App.S.active);
+      if (!chat) return [];
+      const me = (Store.me && Store.me.user) || "";
+      const list = [];
+      // grup üyeleri
+      (chat.members || []).forEach((m) => {
+        const u = m.user || m;
+        if (u === me) return;
+        list.push({ user: u, nick: m.nick || u });
+      });
+      // DM: karşı taraf
+      (chat.others || []).forEach((o) => {
+        if (o.user && o.user !== me && !list.some((x) => x.user === o.user)) list.push({ user: o.user, nick: o.nick || o.user });
+      });
+      return list;
+    }
+
+    function ensureBox() {
+      if (box && document.body.contains(box)) return box;
+      box = document.createElement("div");
+      box.id = "mentionBox";
+      box.className = "mention-box";
+      box.hidden = true;
+      document.body.appendChild(box);
+      return box;
+    }
+
+    function close() {
+      if (box) box.hidden = true;
+      items = []; start = -1;
+    }
+
+    function check() {
+      const ta = document.getElementById("msgInput");
+      if (!ta || !App.S.active) return close();
+      const pos = ta.selectionStart;
+      const before = ta.value.slice(0, pos);
+      const m = /(^|[\s(])@([^\s@]{0,30})$/.exec(before);
+      if (!m) return close();
+      start = pos - m[2].length;           // "@" işaretinin konumu
+      const q = m[2].toLowerCase();
+      const all = candidates();
+      items = q ? all.filter((u) => (u.nick || "").toLowerCase().includes(q) || (u.user || "").toLowerCase().includes(q))
+                : all;
+      if (!items.length) { close(); return; }
+      sel = 0;
+      draw(ta);
+      // üyeler sohbette yoksa sunucudan bir kez çek
+      if (!all.length) loadMembers(ta);
+    }
+
+    let fetching = false;
+    async function loadMembers(ta) {
+      if (fetching) return;
+      fetching = true;
+      try {
+        const r = await API.chatInfo(App.S.active);
+        const list = (r.chat && r.chat.members) || [];
+        const me = (Store.me && Store.me.user) || "";
+        const chat = (Store.chats || []).find((c) => c.id === App.S.active);
+        if (chat) chat.members = list.filter((m) => m.user !== me);
+        fetching = false;
+        check();
+      } catch (e) { fetching = false; }
+    }
+
+    function draw(ta) {
+      const b = ensureBox();
+      b.innerHTML = items.slice(0, 8).map((u, i) => `
+        <div class="mb-item${i === sel ? " on" : ""}" data-i="${i}">
+          <span class="mb-av">${esc((u.nick || u.user || "?").slice(0, 1).toUpperCase())}</span>
+          <span class="mb-nick">${esc(u.nick)}</span>
+          <span class="mb-user">@${esc(u.user)}</span>
+        </div>`).join("");
+      const r = ta.getBoundingClientRect();
+      b.hidden = false;
+      b.style.left = Math.max(8, r.left) + "px";
+      b.style.width = Math.min(320, r.width) + "px";
+      b.style.bottom = (window.innerHeight - r.top + 8) + "px";
+      b.querySelectorAll(".mb-item").forEach((el) => {
+        el.onmousedown = (e) => { e.preventDefault(); sel = +el.dataset.i; pick(); };
+        el.onmouseenter = () => { sel = +el.dataset.i; b.querySelectorAll(".mb-item").forEach((x, i) => x.classList.toggle("on", i === sel)); };
+      });
+    }
+
+    function pick() {
+      const ta = document.getElementById("msgInput");
+      const u = items[sel];
+      if (!ta || !u || start < 0) return close();
+      const pos = ta.selectionStart;
+      const before = ta.value.slice(0, start);
+      const after = ta.value.slice(pos);
+      const ins = "@" + u.user + " ";
+      ta.value = before + ins + after;
+      const np = before.length + ins.length;
+      ta.setSelectionRange(np, np);
+      ta.focus();
+      close();
+      if (typeof autoGrow === "function") autoGrow();
+    }
+
+    function handleKey(e) {
+      if (!box || box.hidden || !items.length) return false;
+      if (e.key === "ArrowDown") { e.preventDefault(); sel = (sel + 1) % Math.min(items.length, 8); draw(document.getElementById("msgInput")); return true; }
+      if (e.key === "ArrowUp") { e.preventDefault(); sel = (sel - 1 + Math.min(items.length, 8)) % Math.min(items.length, 8); draw(document.getElementById("msgInput")); return true; }
+      if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); pick(); return true; }
+      if (e.key === "Escape") { e.preventDefault(); close(); return true; }
+      return false;
+    }
+
+    return { check, close, handleKey };
+  })();
+
   function bind() {
     const ta = $("#msgInput");
     if (!ta) return;
@@ -17,13 +139,22 @@ const Composer = (() => {
       autoGrow();
       sendTyping();
       saveDraft();
+      Mention.check();
     });
 
     ta.addEventListener("keydown", (e) => {
+      // @ listesi açıkken ok tuşları / Enter / Tab / Escape listeye gider
+      if (Mention.handleKey(e)) return;
       if (e.key === "Enter" && !e.shiftKey && Store.prefs.enterToSend) {
         e.preventDefault();
         send();
       }
+    });
+
+    ta.addEventListener("blur", () => setTimeout(() => Mention.close(), 150));
+    ta.addEventListener("click", () => Mention.check());
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#mentionBox") && e.target.id !== "msgInput") Mention.close();
     });
 
     $("#btnSend").onclick = () => send();

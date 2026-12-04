@@ -695,9 +695,20 @@ const Panels = (() => {
     chev: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
   };
 
+  // Kapatma tuşu (✕) — bir kez bağlanır
+  function bindInfoClose() {
+    const c = $("#infoClose");
+    const pane = $("#infoPane");
+    if (c && pane && !c.dataset.bound) {
+      c.dataset.bound = "1";
+      c.onclick = () => { pane.hidden = true; };
+    }
+  }
+
   async function openInfo() {
     const pane = $("#infoPane");
     if (!pane) return;
+    bindInfoClose();
     if (!pane.hidden) { pane.hidden = true; return; }
     if (!App.S.active) return toast("Önce bir sohbet aç", "err");
     pane.hidden = false;
