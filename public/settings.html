@@ -40,6 +40,19 @@ input[type=range]{width:100%}
     <div id="botList"></div>
     <div id="tokList" style="margin-top:14px"></div>
   </div>
+  <div class="card" id="bugsCard"><h3>🐞 Hata kayıtları</h3>
+    <div class="sub" style="margin:0 0 10px;font-size:12px">
+      Botunu etiketleyip “buton çalışmıyor”, “ses gelmiyor” gibi bir şey yazdığında bot bunu hata kaydı olarak buraya ekler.
+      Sadece botun sahibi (sen) yazabiliyor.
+    </div>
+    <div class="row" style="margin-bottom:10px" id="bugTabs">
+      <button class="btn sm" data-bugst="open">Açık</button>
+      <button class="btn sm ghost" data-bugst="fixed">Düzeltildi</button>
+      <button class="btn sm ghost" data-bugst="closed">Kapalı</button>
+      <button class="btn sm ghost" data-bugst="">Tümü</button>
+    </div>
+    <div id="bugList"></div>
+  </div>
   <div class="card"><h3>Güvenlik</h3>
     <label>Mevcut şifre</label><input class="inp" type="password" id="cur">
     <label>Yeni şifre</label><input class="inp" type="password" id="new">
@@ -97,6 +110,7 @@ input[type=range]{width:100%}
               <button class="btn sm ghost" data-bottok="${x.id}">Token yenile</button>
               <button class="btn sm ghost" data-addgrp="${x.id}">Gruba ekle</button>
               <button class="btn sm ghost" data-botren="${x.id}">Adı değiştir</button>
+              <button class="btn sm ghost" data-bugmode="${x.id}">${x.bugMode === false ? "🐞 Hata modu: KAPALI" : "🐞 Hata modu: AÇIK"}</button>
               <button class="btn sm ghost" data-botrev="${x.id}">${x.revoked ? "Aktifleştir" : "İptal et"}</button>
               <button class="btn sm danger" data-botdel="${x.id}">Sil</button>
             </div>
@@ -115,12 +129,89 @@ input[type=range]{width:100%}
       } else tokBox.innerHTML = "";
 
       bindBotActions();
+      loadBugs();
     } catch (e) {
       box.innerHTML = '<div class="sub" style="color:var(--err);font-size:12px">' + esc(e.message) + "</div>";
     }
   }
 
+  let bugFilter = "open";
+  async function loadBugs() {
+    const box = $("#bugList");
+    if (!box) return;
+    box.innerHTML = '<div class="sub" style="font-size:12px">Yükleniyor…</div>';
+    try {
+      const r = await API.get("/api/bugs" + (bugFilter ? "?status=" + bugFilter : ""));
+      const list = r.reports || [];
+      const c = r.counts || { open: 0, fixed: 0, closed: 0 };
+      document.querySelectorAll("#bugTabs [data-bugst]").forEach((b) => {
+        const st = b.dataset.bugst;
+        const n = st ? (c[st] || 0) : (c.open + c.fixed + c.closed);
+        const label = { open: "Açık", fixed: "Düzeltildi", closed: "Kapalı", "": "Tümü" }[st];
+        b.textContent = label + " (" + n + ")";
+        b.classList.toggle("ghost", st !== bugFilter);
+      });
+      if (!list.length) {
+        box.innerHTML = '<div class="sub" style="font-size:12px;margin:0">Kayıt yok. Botu etiketleyip “buton çalışmıyor” gibi bir şey yaz.</div>';
+        return;
+      }
+      box.innerHTML = list.map((x) => {
+        const d = new Date(x.ts);
+        const p2 = (n) => String(n).padStart(2, "0");
+        const when = p2(d.getDate()) + "." + p2(d.getMonth() + 1) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+        const badge = x.status === "fixed" ? "✅ Düzeltildi" : x.status === "closed" ? "⛔ Kapalı" : "🔴 Açık";
+        return `<div style="border-bottom:1px solid rgba(255,255,255,.06);padding:10px 0">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)">
+            <span>#${x.no}</span><span>${badge}</span><span>${when}</span>
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.chatName || x.chat)}</span>
+          </div>
+          <div style="font-size:13px;margin:4px 0">${esc(x.text)}</div>
+          ${x.issue ? `<a href="${esc(x.issue)}" target="_blank" style="font-size:11px">🐙 GitHub kaydı</a>` : ""}
+          <div class="row" style="gap:6px;margin-top:6px">
+            <button class="btn sm ghost" data-bugfix="${x.id}">Düzeltildi</button>
+            <button class="btn sm ghost" data-bugclose="${x.id}">Kapat</button>
+            <button class="btn sm danger" data-bugdel="${x.id}">Sil</button>
+          </div>
+        </div>`;
+      }).join("");
+
+      document.querySelectorAll("[data-bugfix]").forEach((b) => {
+        b.onclick = async () => {
+          try { await API.post("/api/bugs/" + b.dataset.bugfix + "/status", { status: "fixed" }); UI.toast("Düzeltildi olarak işaretlendi", "ok"); loadBugs(); }
+          catch (e) { UI.toast(e.message, "err"); }
+        };
+      });
+      document.querySelectorAll("[data-bugclose]").forEach((b) => {
+        b.onclick = async () => {
+          try { await API.post("/api/bugs/" + b.dataset.bugclose + "/status", { status: "closed" }); UI.toast("Kapatıldı", "ok"); loadBugs(); }
+          catch (e) { UI.toast(e.message, "err"); }
+        };
+      });
+      document.querySelectorAll("[data-bugdel]").forEach((b) => {
+        b.onclick = async () => {
+          if (!confirm("Bu hata kaydı silinsin mi?")) return;
+          try { await API.del("/api/bugs/" + b.dataset.bugdel); UI.toast("Silindi", "ok"); loadBugs(); }
+          catch (e) { UI.toast(e.message, "err"); }
+        };
+      });
+    } catch (e) {
+      box.innerHTML = '<div class="sub" style="color:var(--err);font-size:12px">' + esc(e.message) + "</div>";
+    }
+  }
+
+  document.querySelectorAll("#bugTabs [data-bugst]").forEach((b) => {
+    b.onclick = () => { bugFilter = b.dataset.bugst; loadBugs(); };
+  });
+
   function bindBotActions() {
+    document.querySelectorAll("[data-bugmode]").forEach((b) => {
+      b.onclick = async () => {
+        const bot = (window.__bots || []).find((x) => x.id === b.dataset.bugmode);
+        const on = bot ? bot.bugMode === false : true; // kapalıysa aç
+        try { await API.post("/api/bots/" + b.dataset.bugmode + "/bugmode", { on }); UI.toast(on ? "Hata modu açıldı" : "Hata modu kapatıldı", "ok"); loadBots(); }
+        catch (e) { UI.toast(e.message, "err"); }
+      };
+    });
     document.querySelectorAll("[data-bottok]").forEach((b) => {
       b.onclick = async () => {
         try {
