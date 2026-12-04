@@ -209,6 +209,88 @@ const Render = (() => {
     return wrap;
   }
 
+  /* ---- ses oynatıcı (tarayıcının <audio controls>'u güvenilmez, kendimiz çiziyoruz) ---- */
+  function audioPlayer(md) {
+    const wrap = document.createElement("div");
+    wrap.className = "ap";
+
+    // gizli gerçek audio nesnesi — çalmayı biz yönetiyoruz
+    const a = document.createElement("audio");
+    a.src = md.url;
+    a.preload = "metadata";
+    a.style.display = "none";
+    wrap.appendChild(a);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ap-btn";
+    btn.textContent = "▶";
+    btn.title = "Dinle";
+
+    const mid = document.createElement("div");
+    mid.className = "ap-mid";
+
+    const bars = document.createElement("div");
+    bars.className = "ap-bars";
+    // 26 çubuk: dinlenme halinde hepsi kısa
+    for (let i = 0; i < 26; i++) {
+      const b = document.createElement("i");
+      b.style.height = (25 + Math.round(Math.random() * 35)) + "%";
+      bars.appendChild(b);
+    }
+
+    const meta = document.createElement("div");
+    meta.className = "ap-meta";
+    meta.textContent = md.duration ? fmtDur(md.duration) : "0:00";
+
+    mid.appendChild(bars);
+    mid.appendChild(meta);
+
+    const dl = document.createElement("a");
+    dl.className = "ap-dl";
+    dl.href = md.url;
+    dl.download = md.name || "sesli-mesaj";
+    dl.target = "_blank";
+    dl.rel = "noopener";
+    dl.textContent = "⬇";
+    dl.title = "İndir";
+
+    wrap.appendChild(btn);
+    wrap.appendChild(mid);
+    wrap.appendChild(dl);
+
+    let playing = false;
+    const setMeta = (t) => {
+      if (!t || !isFinite(t)) return;
+      const cur = a.currentTime || 0;
+      meta.textContent = fmtDur(Math.floor(cur)) + " / " + fmtDur(Math.floor(t));
+    };
+
+    btn.onclick = () => {
+      if (playing) { try { a.pause(); } catch (e) {} return; }
+      // çalmayı dene; olmazsa indirmeye yönlendir
+      const p = a.play();
+      if (p && p.catch) {
+        p.catch(() => {
+          wrap.classList.add("ap-fail");
+          meta.textContent = "Çalınamadı — indir";
+        });
+      }
+    };
+
+    a.onloadedmetadata = () => { setMeta(a.duration); };
+    a.onplay = () => { playing = true; btn.textContent = "⏸"; wrap.classList.add("playing"); };
+    a.onpause = () => { playing = false; btn.textContent = "▶"; wrap.classList.remove("playing"); };
+    a.onended = () => { playing = false; btn.textContent = "▶"; wrap.classList.remove("playing"); a.currentTime = 0; setMeta(a.duration); };
+    a.ontimeupdate = () => { setMeta(a.duration); };
+    a.onerror = () => {
+      wrap.classList.add("ap-fail");
+      meta.textContent = "Çalınamadı — indir";
+    };
+
+    return wrap;
+  }
+
   /* ---- medya ---- */
   function mediaEl(m) {
     const md = m.media;
@@ -231,26 +313,7 @@ const Render = (() => {
       if (md.thumb) v.poster = md.thumb;
       box.appendChild(v);
     } else if (md.kind === "audio") {
-      const a = document.createElement("audio");
-      a.src = md.url;
-      a.controls = true;
-      a.className = "media-audio";
-      a.preload = "metadata";
-      // oynatılamazsa sessizce boş kalmasın: nedeni göster + indirme bağlantısı ver
-      a.onerror = () => {
-        if (box.querySelector(".audio-err")) return;
-        const e = document.createElement("div");
-        e.className = "audio-err";
-        e.innerHTML = "⚠ Ses oynatılamıyor. <a href=\"" + md.url + "\" target=\"_blank\" rel=\"noopener\" download>İndir</a>";
-        box.appendChild(e);
-      };
-      box.appendChild(a);
-      if (md.duration) {
-        const d = document.createElement("span");
-        d.className = "audio-dur";
-        d.textContent = fmtDur(md.duration);
-        box.appendChild(d);
-      }
+      box.appendChild(audioPlayer(md));
     } else {
       const a = document.createElement("a");
       a.className = "file-card";

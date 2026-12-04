@@ -101,6 +101,68 @@ const Media = (() => {
   let stream = null;
   let startedAt = 0;
   let timerInt = null;
+  // --- WAV için ham ses toplama (tarayıcı WebM'i çalamıyor, PCM her yerde çalar) ---
+  let actx = null;        // Web Audio bağlamı
+  let srcNode = null;     // mikrofon kaynağı
+  let procNode = null;    // ScriptProcessor (ham örnek toplar)
+  let pcm = [];           // Float32Array parçaları
+  let pcmLen = 0;         // toplam örnek sayısı
+  const WAV_RATE = 22050; // 22.05 kHz mono 16-bit ≈ 44 KB/sn
+
+  /* Float32 örnekleri 16-bit PCM WAV'a paketler */
+  function encodeWav(samples, sampleRate) {
+    const buf = new ArrayBuffer(44 + samples.length * 2);
+    const v = new DataView(buf);
+    const str = (off, t) => { for (let i = 0; i < t.length; i++) v.setUint8(off + i, t.charCodeAt(i)); };
+    str(0, "RIFF");
+    v.setUint32(4, 36 + samples.length * 2, true);
+    str(8, "WAVE");
+    str(12, "fmt ");
+    v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true);                    // PCM
+    v.setUint16(22, 1, true);                    // mono
+    v.setUint32(24, sampleRate, true);
+    v.setUint32(28, sampleRate * 2, true);       // byteRate
+    v.setUint16(32, 2, true);                    // blockAlign
+    v.setUint16(34, 16, true);                   // 16-bit
+    str(36, "data");
+    v.setUint32(40, samples.length * 2, true);
+    let off = 44;
+    for (let i = 0; i < samples.length; i++) {
+      let x = samples[i];
+      if (x > 1) x = 1; else if (x < -1) x = -1;
+      v.setInt16(off, x < 0 ? x * 0x8000 : x * 0x7fff, true);
+      off += 2;
+    }
+    return buf;
+  }
+
+  /* Basit doğrusal yeniden örnekleme: inRate -> outRate */
+  function resample(input, inRate, outRate) {
+    if (inRate === outRate) return input;
+    const ratio = inRate / outRate;
+    const outLen = Math.floor(input.length / ratio);
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * ratio;
+      const i0 = Math.floor(pos);
+      const i1 = Math.min(i0 + 1, input.length - 1);
+      const frac = pos - i0;
+      out[i] = input[i0] * (1 - frac) + input[i1] * frac;
+    }
+    return out;
+  }
+
+  /* Toplanan PCM parçalarını tek WAV blob'una çevirir */
+  function buildWavFromPcm(inRate) {
+    if (pcmLen === 0) return null;
+    const all = new Float32Array(pcmLen);
+    let o = 0;
+    for (let i = 0; i < pcm.length; i++) { all.set(pcm[i], o); o += pcm[i].length; }
+    const samples = resample(all, inRate || WAV_RATE, WAV_RATE);
+    const ab = encodeWav(samples, WAV_RATE);
+    return new Blob([ab], { type: "audio/wav" });
+  }
 
   function bestMime() {
     const opts = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
@@ -131,6 +193,31 @@ const Media = (() => {
     chunks = [];
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     rec.start(250);
+
+    // --- paralel olarak ham PCM topla (WAV yedeği için) ---
+    pcm = []; pcmLen = 0;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        actx = new AC();
+        srcNode = actx.createMediaStreamSource(stream);
+        procNode = actx.createScriptProcessor(4096, 1, 1);
+        procNode.onaudioprocess = (ev) => {
+          const ch = ev.inputBuffer.getChannelData(0);
+          const copy = new Float32Array(ch.length);
+          copy.set(ch);
+          pcm.push(copy);
+          pcmLen += copy.length;
+        };
+        srcNode.connect(procNode);
+        // bazı tarayıcılar çıkışa bağlanmadan çalıştırmıyor; sessiz gain ile bağla
+        const sink = actx.createGain();
+        sink.gain.value = 0;
+        procNode.connect(sink);
+        sink.connect(actx.destination);
+      }
+    } catch (e) { console.warn("[media] PCM toplama başlatılamadı:", e.message); }
+
     startedAt = Date.now();
     if (onTick) timerInt = setInterval(() => onTick((Date.now() - startedAt) / 1000), 200);
     return true;
@@ -144,13 +231,32 @@ const Media = (() => {
       rec.onstop = async () => {
         const dur = (Date.now() - startedAt) / 1000;
         const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+
+        // PCM toplamayı durdur, örnekleme hızını al
+        const inRate = actx ? actx.sampleRate : 0;
+        if (procNode) { try { procNode.disconnect(); } catch (e) {} }
+        if (srcNode) { try { srcNode.disconnect(); } catch (e) {} }
+        if (actx) { try { actx.close(); } catch (e) {} }
+        procNode = null; srcNode = null; actx = null;
+
         if (stream) stream.getTracks().forEach((t) => t.stop());
         rec = null;
         stream = null;
-        if (!blob.size) return resolve(null);
-        const ext = (blob.type.split("/")[1] || "webm").split(";")[0];
-        const dataUrl = await blobToDataURL(blob);
-        resolve({ dataUrl, name: "sesli-mesaj." + ext, mime: blob.type, size: blob.size, kind: "audio", duration: Math.round(dur) });
+
+        // Önce WAV yedeğini hazırla (WebM çalınamıyorsa bu kurtaracak)
+        let wavBlob = null;
+        try { wavBlob = buildWavFromPcm(inRate); } catch (e) { console.warn("[media] WAV üretilemedi:", e.message); }
+        pcm = []; pcmLen = 0;
+
+        // WebM makul boyuttaysa onu kullan, değilse/boşsa WAV'a düş
+        const useWav = (!blob.size) || (wavBlob && wavBlob.size > 0 && blob.size < 2000);
+        const finalBlob = useWav ? wavBlob : blob;
+        if (!finalBlob || !finalBlob.size) return resolve(null);
+
+        const type = finalBlob.type || "audio/webm";
+        const ext = (type.split("/")[1] || "webm").split(";")[0];
+        const dataUrl = await blobToDataURL(finalBlob);
+        resolve({ dataUrl, name: "sesli-mesaj." + ext, mime: type, size: finalBlob.size, kind: "audio", duration: Math.round(dur) });
       };
       rec.stop();
     });
@@ -159,6 +265,11 @@ const Media = (() => {
   function cancelRecording() {
     clearInterval(timerInt);
     timerInt = null;
+    if (procNode) { try { procNode.disconnect(); } catch (e) {} }
+    if (srcNode) { try { srcNode.disconnect(); } catch (e) {} }
+    if (actx) { try { actx.close(); } catch (e) {} }
+    procNode = null; srcNode = null; actx = null;
+    pcm = []; pcmLen = 0;
     if (rec) { try { rec.stop(); } catch (e) {} rec = null; }
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     chunks = [];

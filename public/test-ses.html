@@ -241,6 +241,28 @@ function startRec() {
         '<span>Kayıt RMS</span><span>' + (typeof rmsDb === "number" ? rmsDb.toFixed(1) + " dB" : rmsDb) + '</span>' +
         '<span>Canlı tepe</span><span>' + (peakDb === -Infinity ? "—" : peakDb.toFixed(1) + " dB") + '</span>';
 
+      // ---- OYNATICI KATMANI OLCUMU: element dosyayi okudu mu, hata verdi mi ----
+      const apEl = $("#player");
+      const apUrl = URL.createObjectURL(blob);
+      if (apEl) { try { apEl.pause(); } catch (e) {} apEl.src = apUrl; apEl.load(); }
+      const probe = await new Promise((res) => {
+        const t = document.createElement("audio");
+        t.src = apUrl;
+        t.preload = "metadata";
+        let done = false;
+        const fin = (tag, extra) => { if (done) return; done = true; res({ tag, extra }); };
+        t.onloadedmetadata = () => fin("meta", { dur: t.duration });
+        t.oncanplay = () => fin("canplay", { dur: t.duration });
+        t.onerror = () => fin("error", { code: t.error ? t.error.code : "?", msg: t.error ? t.error.message : "" });
+        setTimeout(() => fin("timeout", {}), 3000);
+        t.load();
+      });
+
+      info.innerHTML +=
+        '<span>decodeAudioData</span><span>' + (typeof rmsDb === "number" ? "✅ çözüldü" : "❌ " + rmsDb) + '</span>' +
+        '<span>audio.duration</span><span>' + (probe.extra && probe.extra.dur !== undefined ? probe.extra.dur.toFixed(2) + " sn" : "—") + '</span>' +
+        '<span>audio durumu</span><span>' + (probe.tag === "error" ? "❌ hata kodu " + probe.extra.code : "✅ " + probe.tag) + '</span>';
+
       if (typeof rmsDb === "number" && rmsDb < -50) {
         showResult("err", "Kayıt sessiz çıktı", "Canlı tepe <b>" + (peakDb === -Infinity ? "—" : peakDb.toFixed(1)) + " dB</b>, kayıt RMS <b>" + rmsDb.toFixed(1) + " dB</b>. Mikrofon neredeyse hiç ses almıyor. Aşağıdaki oynatıcıda da ses duymazsın.");
       } else if (typeof rmsDb === "number") {
