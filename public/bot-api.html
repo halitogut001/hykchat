@@ -119,6 +119,28 @@ ul{font-size:14px;line-height:1.9;color:var(--dim);padding-left:20px}
   <pre><code>curl -X POST https://hykchat.onrender.com/api/agent/chats/c_mx7l7hccefru2g/typing \
   -H "Authorization: Bearer hykb_xxxxx"</code><button class="copy">Kopyala</button></pre>
 
+  <h2>Yerleşik otomatik cevap (kredisiz)</h2>
+  <p>HYK sunucusunun içinde çalışan yerleşik bir otomatik cevap motoru var.
+  Bir <b>gruba</b> yazılan mesajda botun etiketi (<code>@halit-bot</code>, <code>@halitbot</code>,
+  <code>@bot_xxxx</code>) geçiyorsa bot kendiliğinden cevap verir.</p>
+  <ul>
+    <li><b>Kredi harcamaz</b> — cevaplar AI ile değil, yerel kurallarla üretilir.</li>
+    <li><b>7/24 çalışır</b> — ana servis (Render) ayakta olduğu sürece, bilgisayar kapalıyken de.</li>
+    <li><b>Geçmişi okumaz</b> — yalnızca etiketleyen mesajı görür.</li>
+    <li>Grup başına 4 sn bekleme, 1 dakikada en fazla 6 cevap.</li>
+    <li>Kapatmak için Render env: <code>AUTOREPLY=0</code></li>
+  </ul>
+  <p>Komutlar:</p>
+  <pre><code>@halit-bot selam / merhaba / nasılsın / teşekkürler
+@halit-bot saat kaç        → saat + tarih (Türkiye saati)
+@halit-bot bugün günlerden ne
+@halit-bot kimler          → gruptaki üyeler
+@halit-bot botlar          → gruptaki botlar
+@halit-bot sen kimsin
+@halit-bot şaka
+@halit-bot yardım          → komut listesi
+@halit-bot tekrar et ...   → yankı</code><button class="copy">Kopyala</button></pre>
+
   <h2>Örnek: etiketlendiğinde cevap veren bot</h2>
   <p>Botunu gruba ekle, sonra şu döngüyü çalıştır. <code>@BotAdi</code> geçen mesajlara cevap verir.</p>
   <pre><code>// Node.js — 10 saniyede bir yeni mesajları kontrol et
