@@ -243,20 +243,34 @@ const Media = (() => {
         rec = null;
         stream = null;
 
-        // Önce WAV yedeğini hazırla (WebM çalınamıyorsa bu kurtaracak)
+        // WAV'ı üret — Chrome'un WebM'i tarayıcılarda çalınamıyor, PCM her yerde çalar.
         let wavBlob = null;
-        try { wavBlob = buildWavFromPcm(inRate); } catch (e) { console.warn("[media] WAV üretilemedi:", e.message); }
+        let wavErr = "";
+        try { wavBlob = buildWavFromPcm(inRate); } catch (e) { wavErr = e.message || String(e); }
         pcm = []; pcmLen = 0;
 
-        // WebM makul boyuttaysa onu kullan, değilse/boşsa WAV'a düş
-        const useWav = (!blob.size) || (wavBlob && wavBlob.size > 0 && blob.size < 2000);
-        const finalBlob = useWav ? wavBlob : blob;
-        if (!finalBlob || !finalBlob.size) return resolve(null);
+        if (wavBlob && wavBlob.size > 44) {
+          console.log("[media] WAV üretildi:", wavBlob.size, "bayt | kaynak örnekleme:", inRate, "Hz | WebM:", blob.size, "bayt");
+          const dataUrl = await blobToDataURL(wavBlob);
+          return resolve({
+            dataUrl,
+            name: "sesli-mesaj.wav",
+            mime: "audio/wav",
+            size: wavBlob.size,
+            kind: "audio",
+            duration: Math.round(dur),
+          });
+        }
 
-        const type = finalBlob.type || "audio/webm";
-        const ext = (type.split("/")[1] || "webm").split(";")[0];
-        const dataUrl = await blobToDataURL(finalBlob);
-        resolve({ dataUrl, name: "sesli-mesaj." + ext, mime: type, size: finalBlob.size, kind: "audio", duration: Math.round(dur) });
+        // WAV üretilemedi: bozuk WebM göndermek yerine açık hata ver.
+        console.warn("[media] WAV üretilemedi:", wavErr || "PCM boş", "| WebM boyutu:", blob.size);
+        const err = new Error(
+          wavErr
+            ? "Ses dosyası oluşturulamadı (" + wavErr + "). Tekrar dene."
+            : "Ses kaydedilemedi — mikrofon ses vermiyor olabilir. Tekrar dene."
+        );
+        err.code = "AUDIO_ENCODE_FAILED";
+        return resolve({ error: err });
       };
       rec.stop();
     });

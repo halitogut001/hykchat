@@ -230,6 +230,7 @@ const Composer = (() => {
     const res = await Media.stopRecording();
     endRecUI();
     if (!res) return toast("Kayıt boş", "err");
+    if (res.error) return toast(res.error.message, "err");
     try {
       await API.send(App.S.active, { text: "", type: "audio", media: { dataUrl: res.dataUrl, name: res.name, mime: res.mime } });
     } catch (e) { toast(e.message, "err"); }
