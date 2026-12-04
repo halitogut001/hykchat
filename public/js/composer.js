@@ -57,7 +57,8 @@ const Composer = (() => {
       const before = ta.value.slice(0, pos);
       const m = /(^|[\s(])@([^\s@]{0,30})$/.exec(before);
       if (!m) return close();
-      start = pos - m[2].length;           // "@" işaretinin konumu
+      // m[2] = "@" işaretinden SONRAKİ harfler. Gerçek "@" konumu:
+      start = pos - m[2].length - 1;
       const q = m[2].toLowerCase();
       const all = candidates();
       items = q ? all.filter((u) => (u.nick || "").toLowerCase().includes(q) || (u.user || "").toLowerCase().includes(q))
@@ -103,6 +104,17 @@ const Composer = (() => {
       });
     }
 
+    // "Halit Bot" gibi boşluklu görünen adları "halit-bot" gibi tek kelimeye çevir
+    function slug(nick, user) {
+      const n = String(nick || "").trim();
+      if (!n) return user;
+      const s = n.toLowerCase()
+        .replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g")
+        .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
+        .replace(/[^a-z0-9_]+/g, "-").replace(/^-+|-+$/g, "");
+      return s || user;
+    }
+
     function pick() {
       const ta = document.getElementById("msgInput");
       const u = items[sel];
@@ -110,7 +122,7 @@ const Composer = (() => {
       const pos = ta.selectionStart;
       const before = ta.value.slice(0, start);
       const after = ta.value.slice(pos);
-      const ins = "@" + u.user + " ";
+      const ins = "@" + (u.token || slug(u.nick, u.user)) + " ";
       ta.value = before + ins + after;
       const np = before.length + ins.length;
       ta.setSelectionRange(np, np);
@@ -280,10 +292,34 @@ const Composer = (() => {
     }, 700);
   }
 
+  /* Gönderirken "@halit-bot" gibi etiketleri gerçek kullanıcı adına çevir.
+     Sunucu sadece /@[a-z0-9_]{3,20}/ tanıyor; boşluklu ad etiketi bozuyordu. */
+  function normalizeMentions(text) {
+    const chat = (Store.chats || []).find((c) => c.id === App.S.active);
+    if (!chat || !text.includes("@")) return text;
+    const map = {};
+    (chat.members || []).forEach((m) => {
+      const u = m.user || m;
+      if (!u) return;
+      map[String(u).toLowerCase()] = u;
+      const nk = String(m.nick || "").toLowerCase();
+      if (nk) map[nk] = u;
+      map[nk.replace(/[^a-z0-9_]+/g, "-").replace(/^-+|-+$/g, "")] = u;
+      map[nk.replace(/[^a-z0-9_]+/g, "").replace(/^-+|-+$/g, "")] = u;
+    });
+    (chat.others || []).forEach((o) => {
+      if (o.user) { map[String(o.user).toLowerCase()] = o.user; if (o.nick) map[String(o.nick).toLowerCase()] = o.user; }
+    });
+    return text.replace(/@([^\s@]+)/g, (full, tok) => {
+      const hit = map[tok.toLowerCase()];
+      return hit ? "@" + hit : full;
+    });
+  }
+
   async function send() {
     const id = App.S.active;
     if (!id) return;
-    const text = $("#msgInput").value.trim();
+    const text = normalizeMentions($("#msgInput").value.trim());
 
     if (App.S.editing) {
       if (!text) return;
