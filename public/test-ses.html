@@ -60,6 +60,10 @@
       <button class="danger" id="btnStop" disabled>⏹ Durdur</button>
     </div>
     <div class="hint">Konuşurken yeşil çubuk oynamalı. Hiç oynamıyorsa mikrofon sessiz geliyor demektir.</div>
+    <div style="margin-top:14px">
+      <div class="db"><span>Yazılımsal yükseltme</span><span id="gainTxt">4× (12 dB)</span></div>
+      <input type="range" id="gain" min="1" max="8" step="1" value="4" style="width:100%;margin-top:6px">
+    </div>
   </div>
 
   <div class="card">
@@ -85,6 +89,8 @@ const result = $("#result"), player = $("#player"), info = $("#info"), dl = $("#
 const deviceSel = $("#device");
 
 let stream = null, ctx = null, analyser = null, rafId = null;
+let gainNode = null;
+let GAIN = 4;   // yazılımsal yükseltme (1 = kapalı, 4 = 12 dB)
 let rec = null, chunks = [], recStart = 0;
 let peakDb = -Infinity;
 
@@ -125,8 +131,14 @@ async function openMic() {
   try {
     stream = await navigator.mediaDevices.getUserMedia(constraints);
   } catch (e) {
-    showResult("err", "Mikrofon açılamadı", "Hata: <code>" + e.name + "</code> — " + e.message);
-    return;
+    // seçilen cihaz yoksa varsayılana düş
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      showResult("warn", "Seçilen cihaz açılamadı", "Varsayılan mikrofon kullanılıyor. Hata: <code>" + e.name + "</code>");
+    } catch (e2) {
+      showResult("err", "Mikrofon açılamadı", "Hata: <code>" + e2.name + "</code> — " + e2.message);
+      return;
+    }
   }
   await listDevices();
 
@@ -134,10 +146,13 @@ async function openMic() {
   const st = track.getSettings ? track.getSettings() : {};
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   const src = ctx.createMediaStreamSource(stream);
+  gainNode = ctx.createGain();
+  gainNode.gain.value = GAIN;
   analyser = ctx.createAnalyser();
   analyser.fftSize = 2048;
   analyser.smoothingTimeConstant = 0.6;
-  src.connect(analyser);
+  src.connect(gainNode);
+  gainNode.connect(analyser);
 
   const buf = new Float32Array(analyser.fftSize);
   peakDb = -Infinity;
@@ -267,6 +282,11 @@ function env() {
 }
 
 /* ---------- bağla ---------- */
+$("#gain").oninput = (e) => {
+  GAIN = Number(e.target.value);
+  $("#gainTxt").textContent = GAIN + "× (" + (20 * Math.log10(GAIN)).toFixed(0) + " dB)";
+  if (gainNode) gainNode.gain.value = GAIN;
+};
 $("#btnOpen").onclick = openMic;
 $("#btnRec").onclick = startRec;
 $("#btnStop").onclick = stopRec;

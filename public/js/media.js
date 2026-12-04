@@ -114,7 +114,10 @@ const Media = (() => {
     }
     if (!window.MediaRecorder) throw new Error("Bu tarayıcı ses kaydını desteklemiyor.");
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      // autoGainControl: zayıf mikrofonları otomatik yükseltir (dizüstü mikrofonları için şart)
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
     } catch (e) {
       if (e.name === "NotAllowedError" || e.name === "SecurityError") {
         throw new Error("Mikrofon izni verilmedi. Adres çubuğundaki kilit simgesinden izin ver.");
