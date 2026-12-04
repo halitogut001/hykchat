@@ -78,6 +78,7 @@ input[type=range]{width:100%}
     box.innerHTML = '<div class="sub" style="font-size:12px">Yükleniyor…</div>';
     try {
       const [b, t] = await Promise.all([API.get("/api/bots"), API.get("/api/tokens")]);
+      window.__bots = b.bots || [];
       // --- botlar ---
       if (!b.bots || !b.bots.length) {
         box.innerHTML = '<div class="sub" style="font-size:12px;margin:0">Henüz bot yok. "+ Yeni bot" ile oluştur.</div>';
@@ -95,6 +96,7 @@ input[type=range]{width:100%}
             <div class="row" style="gap:6px">
               <button class="btn sm ghost" data-bottok="${x.id}">Token yenile</button>
               <button class="btn sm ghost" data-addgrp="${x.id}">Gruba ekle</button>
+              <button class="btn sm ghost" data-botren="${x.id}">Adı değiştir</button>
               <button class="btn sm ghost" data-botrev="${x.id}">${x.revoked ? "Aktifleştir" : "İptal et"}</button>
               <button class="btn sm danger" data-botdel="${x.id}">Sil</button>
             </div>
@@ -126,6 +128,29 @@ input[type=range]{width:100%}
           showToken(r.token, "Yeni token (eski geçersiz oldu)");
           loadBots();
         } catch (e) { UI.toast(e.message, "err"); }
+      };
+    });
+    document.querySelectorAll("[data-botren]").forEach((b) => {
+      b.onclick = () => {
+        const bot = (window.__bots || []).find((x) => x.id === b.dataset.botren) || {};
+        UI.modal({
+          title: "Bot adını değiştir",
+          body: `<label>Bot adı</label><input class="inp" id="rn" value="${esc(bot.name || "")}" maxlength="40">
+            <label>Görünen ad (@etiket)</label><input class="inp" id="rk" value="${esc(bot.nick || "")}" maxlength="40">`,
+          footer: `<button class="btn ghost" data-no>Vazgeç</button><button class="btn" data-yes>Kaydet</button>`,
+          onMount(box, close) {
+            box.querySelector("[data-no]").onclick = close;
+            box.querySelector("[data-yes]").onclick = async () => {
+              const name = box.querySelector("#rn").value.trim();
+              const nick = box.querySelector("#rk").value.trim();
+              if (!name && !nick) return UI.toast("Ad gerekli", "err");
+              try {
+                await API.post("/api/bots/" + b.dataset.botren + "/rename", { name, nick });
+                UI.toast("Ad değişti", "ok"); close(); loadBots();
+              } catch (e) { UI.toast(e.message, "err"); }
+            };
+          },
+        });
       };
     });
     document.querySelectorAll("[data-botrev]").forEach((b) => {
