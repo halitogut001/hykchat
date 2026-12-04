@@ -115,6 +115,16 @@ const Composer = (() => {
       return s || user;
     }
 
+    // "Halit Bot" gibi isimler etiketlenince kullanici adi olarak gorunur.
+    // Ayni isimden birden fazla varsa sona kisa kimlik eki eklenir (Halit-Bot#2).
+    function tokenFor(u) {
+      const base = u.token || slug(u.nick, u.user);
+      const same = items.filter((x) => (x.token || slug(x.nick, x.user)) === base);
+      if (same.length < 2) return base;
+      const idx = same.findIndex((x) => x.user === u.user) + 1;
+      return base + "#" + idx;
+    }
+
     function pick() {
       const ta = document.getElementById("msgInput");
       const u = items[sel];
@@ -122,7 +132,7 @@ const Composer = (() => {
       const pos = ta.selectionStart;
       const before = ta.value.slice(0, start);
       const after = ta.value.slice(pos);
-      const ins = "@" + (u.token || slug(u.nick, u.user)) + " ";
+      const ins = "@" + tokenFor(u) + " ";
       ta.value = before + ins + after;
       const np = before.length + ins.length;
       ta.setSelectionRange(np, np);
@@ -306,12 +316,15 @@ const Composer = (() => {
       if (nk) map[nk] = u;
       map[nk.replace(/[^a-z0-9_]+/g, "-").replace(/^-+|-+$/g, "")] = u;
       map[nk.replace(/[^a-z0-9_]+/g, "").replace(/^-+|-+$/g, "")] = u;
+      map[nk.replace(/[^a-z0-9_]+/g, "-").replace(/^-+|-+$/g, "")] = u;
+      map[nk.replace(/\s+/g, "")] = u;
     });
     (chat.others || []).forEach((o) => {
       if (o.user) { map[String(o.user).toLowerCase()] = o.user; if (o.nick) map[String(o.nick).toLowerCase()] = o.user; }
     });
     return text.replace(/@([^\s@]+)/g, (full, tok) => {
-      const hit = map[tok.toLowerCase()];
+      const raw = tok.replace(/#\d+$/, "");          // "Halit-Bot#2" -> "Halit-Bot"
+      const hit = map[tok.toLowerCase()] || map[raw.toLowerCase()];
       return hit ? "@" + hit : full;
     });
   }
