@@ -102,11 +102,6 @@ const Media = (() => {
   let startedAt = 0;
   let timerInt = null;
   // --- WAV için ham ses toplama (tarayıcı WebM'i çalamıyor, PCM her yerde çalar) ---
-  let actx = null;        // Web Audio bağlamı
-  let srcNode = null;     // mikrofon kaynağı
-  let procNode = null;    // ScriptProcessor (ham örnek toplar)
-  let pcm = [];           // Float32Array parçaları
-  let pcmLen = 0;         // toplam örnek sayısı
   const WAV_RATE = 22050; // 22.05 kHz mono 16-bit ≈ 44 KB/sn
 
   /* Float32 örnekleri 16-bit PCM WAV'a paketler */
@@ -153,16 +148,6 @@ const Media = (() => {
     return out;
   }
 
-  /* Toplanan PCM parçalarını tek WAV blob'una çevirir */
-  function buildWavFromPcm(inRate) {
-    if (pcmLen === 0) return null;
-    const all = new Float32Array(pcmLen);
-    let o = 0;
-    for (let i = 0; i < pcm.length; i++) { all.set(pcm[i], o); o += pcm[i].length; }
-    const samples = resample(all, inRate || WAV_RATE, WAV_RATE);
-    const ab = encodeWav(samples, WAV_RATE);
-    return new Blob([ab], { type: "audio/wav" });
-  }
 
   function bestMime() {
     const opts = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
@@ -193,31 +178,8 @@ const Media = (() => {
     chunks = [];
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     rec.start(250);
-
-    // --- paralel olarak ham PCM topla (WAV yedeği için) ---
-    pcm = []; pcmLen = 0;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) {
-        actx = new AC();
-        srcNode = actx.createMediaStreamSource(stream);
-        procNode = actx.createScriptProcessor(4096, 1, 1);
-        procNode.onaudioprocess = (ev) => {
-          const ch = ev.inputBuffer.getChannelData(0);
-          const copy = new Float32Array(ch.length);
-          copy.set(ch);
-          pcm.push(copy);
-          pcmLen += copy.length;
-        };
-        srcNode.connect(procNode);
-        // bazı tarayıcılar çıkışa bağlanmadan çalıştırmıyor; sessiz gain ile bağla
-        const sink = actx.createGain();
-        sink.gain.value = 0;
-        procNode.connect(sink);
-        sink.connect(actx.destination);
-      }
-    } catch (e) { console.warn("[media] PCM toplama başlatılamadı:", e.message); }
-
+    // Not: ScriptProcessor kaldırıldı — Bluetooth/Chrome'da sessiz veri üretiyordu.
+    // WAV artık kayıt bittikten sonra MediaRecorder'ın WebM'inden üretiliyor.
     startedAt = Date.now();
     if (onTick) timerInt = setInterval(() => onTick((Date.now() - startedAt) / 1000), 200);
     return true;
@@ -232,25 +194,64 @@ const Media = (() => {
         const dur = (Date.now() - startedAt) / 1000;
         const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
 
-        // PCM toplamayı durdur, örnekleme hızını al
-        const inRate = actx ? actx.sampleRate : 0;
-        if (procNode) { try { procNode.disconnect(); } catch (e) {} }
-        if (srcNode) { try { srcNode.disconnect(); } catch (e) {} }
-        if (actx) { try { actx.close(); } catch (e) {} }
-        procNode = null; srcNode = null; actx = null;
-
         if (stream) stream.getTracks().forEach((t) => t.stop());
         rec = null;
         stream = null;
 
-        // WAV'ı üret — Chrome'un WebM'i tarayıcılarda çalınamıyor, PCM her yerde çalar.
-        let wavBlob = null;
-        let wavErr = "";
-        try { wavBlob = buildWavFromPcm(inRate); } catch (e) { wavErr = e.message || String(e); }
-        pcm = []; pcmLen = 0;
+        if (!blob.size) {
+          const err = new Error("Kayıt boş — mikrofon ses vermedi. Tekrar dene.");
+          err.code = "AUDIO_EMPTY";
+          return resolve({ error: err });
+        }
 
-        if (wavBlob && wavBlob.size > 44) {
-          console.log("[media] WAV üretildi:", wavBlob.size, "bayt | kaynak örnekleme:", inRate, "Hz | WebM:", blob.size, "bayt");
+        // MediaRecorder'ın WebM'ini çöz → Float32 PCM → WAV
+        // (ScriptProcessor sessiz veri üretiyordu; MediaRecorder sesi alıyor — kanıtlı)
+        let pcmData = null;
+        let decodeErr = "";
+        try {
+          const ab = await blob.arrayBuffer();
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) throw new Error("AudioContext yok");
+          const dctx = new AC();
+          const audioBuf = await dctx.decodeAudioData(ab.slice(0));
+          const ch0 = audioBuf.getChannelData(0);
+          // stereo ise iki kanalı ortala
+          if (audioBuf.numberOfChannels > 1) {
+            const ch1 = audioBuf.getChannelData(1);
+            const mixed = new Float32Array(ch0.length);
+            for (let i = 0; i < ch0.length; i++) mixed[i] = (ch0[i] + ch1[i]) / 2;
+            pcmData = mixed;
+          } else {
+            pcmData = ch0;
+          }
+          const srcRate = audioBuf.sampleRate;
+          try { dctx.close(); } catch (e) {}
+
+          // --- RMS ölç: gerçekten ses var mı? ---
+          let sum = 0, peak = 0;
+          for (let i = 0; i < pcmData.length; i++) {
+            const x = pcmData[i];
+            sum += x * x;
+            if (Math.abs(x) > peak) peak = Math.abs(x);
+          }
+          const rms = Math.sqrt(sum / (pcmData.length || 1));
+          const rmsDb = rms > 0 ? 20 * Math.log10(rms) : -Infinity;
+
+          const samples = resample(pcmData, srcRate, WAV_RATE);
+          const ab2 = encodeWav(samples, WAV_RATE);
+          const wavBlob = new Blob([ab2], { type: "audio/wav" });
+
+          console.log(
+            "[media] WAV üretildi:", wavBlob.size, "bayt | RMS:", rmsDb.toFixed(1), "dB | kaynak:",
+            srcRate, "Hz ->", WAV_RATE, "Hz | süre:", dur.toFixed(2), "sn | WebM:", blob.size, "bayt"
+          );
+
+          if (rmsDb < -50) {
+            const err = new Error("Ses algılanmadı — mikrofon sessiz kaydediyor. Mikrofonunu kontrol et ve tekrar dene.");
+            err.code = "AUDIO_SILENT";
+            return resolve({ error: err });
+          }
+
           const dataUrl = await blobToDataURL(wavBlob);
           return resolve({
             dataUrl,
@@ -260,17 +261,16 @@ const Media = (() => {
             kind: "audio",
             duration: Math.round(dur),
           });
+        } catch (e) {
+          decodeErr = e.message || String(e);
+          console.warn("[media] WebM çözülemedi:", decodeErr, "| WebM boyutu:", blob.size);
         }
 
-        // WAV üretilemedi: bozuk WebM göndermek yerine açık hata ver.
-        console.warn("[media] WAV üretilemedi:", wavErr || "PCM boş", "| WebM boyutu:", blob.size);
-        const err = new Error(
-          wavErr
-            ? "Ses dosyası oluşturulamadı (" + wavErr + "). Tekrar dene."
-            : "Ses kaydedilemedi — mikrofon ses vermiyor olabilir. Tekrar dene."
-        );
-        err.code = "AUDIO_ENCODE_FAILED";
-        return resolve({ error: err });
+        // Son çare: WebM'i olduğu gibi gönder (arkadaşın duyabiliyor)
+        console.warn("[media] WAV üretilemedi, WebM gönderiliyor. Sebep:", decodeErr);
+        const dataUrl = await blobToDataURL(blob);
+        const ext = (blob.type.split("/")[1] || "webm").split(";")[0];
+        resolve({ dataUrl, name: "sesli-mesaj." + ext, mime: blob.type, size: blob.size, kind: "audio", duration: Math.round(dur) });
       };
       rec.stop();
     });
@@ -279,11 +279,7 @@ const Media = (() => {
   function cancelRecording() {
     clearInterval(timerInt);
     timerInt = null;
-    if (procNode) { try { procNode.disconnect(); } catch (e) {} }
-    if (srcNode) { try { srcNode.disconnect(); } catch (e) {} }
-    if (actx) { try { actx.close(); } catch (e) {} }
-    procNode = null; srcNode = null; actx = null;
-    pcm = []; pcmLen = 0;
+
     if (rec) { try { rec.stop(); } catch (e) {} rec = null; }
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     chunks = [];
