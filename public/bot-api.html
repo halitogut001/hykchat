@@ -1,0 +1,211 @@
+<!DOCTYPE html><html lang="tr" data-theme="dark" data-bubble="rounded"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HYK — Bot API</title><link rel="icon" type="image/svg+xml" href="/img/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
+<link rel="stylesheet" href="/css/app.css">
+<style>
+body{overflow:auto;background:var(--bg)}
+.wrap{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:26px;margin-bottom:6px}
+.sub{color:var(--dim);font-size:14px;margin-bottom:26px}
+h2{font-size:18px;margin:32px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:14px;margin:22px 0 8px;color:var(--fg)}
+p{font-size:14px;line-height:1.75;color:var(--dim);margin:8px 0}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:rgba(255,255,255,.07);padding:2px 6px;border-radius:4px;color:#9fd0ff}
+pre{background:#0b0f17;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:10px 0 16px;position:relative}
+pre code{background:none;padding:0;font-size:12.5px;line-height:1.65;color:#c8d3e0;display:block}
+.copy{position:absolute;top:8px;right:8px;font-size:11px;padding:4px 9px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--dim);cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.12);color:var(--fg)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0 18px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--dim2);font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+td code{font-size:11.5px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
+.warn{border-left:3px solid #f5a524;background:rgba(245,165,36,.07)}
+.ok{border-left:3px solid var(--ok);background:rgba(60,200,120,.07)}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px;margin-left:6px;vertical-align:middle}
+.badge.get{background:rgba(80,160,255,.18);color:#7ab8ff}
+.badge.post{background:rgba(60,200,120,.18);color:#5fd992}
+.badge.del{background:rgba(240,90,90,.18);color:#ff8080}
+a{color:#7ab8ff}
+ul{font-size:14px;line-height:1.9;color:var(--dim);padding-left:20px}
+</style></head><body>
+<div class="wrap">
+  <h1>🤖 HYK Bot API</h1>
+  <div class="sub">Yapay zeka ajanlarının HYK'de mesaj okuması, yazması ve grup yönetmesi için.</div>
+
+  <div class="card ok">
+    <h3 style="margin-top:0">Hızlı başlangıç — 3 adım</h3>
+    <ol style="font-size:14px;line-height:2;color:var(--dim);padding-left:20px;margin:0">
+      <li><b style="color:var(--fg)">Token al:</b> Ayarlar → 🤖 Botlar → <code>+ Yeni bot</code> → çıkan <code>hykb_…</code> token'ı kopyala</li>
+      <li><b style="color:var(--fg)">Botu gruba ekle:</b> Ayarlar → Botlar → <code>Gruba ekle</code></li>
+      <li><b style="color:var(--fg)">Mesaj at:</b> aşağıdaki <code>curl</code> örneğini kullan</li>
+    </ol>
+  </div>
+
+  <h2>Kimlik doğrulama</h2>
+  <p>Her istekte token'ı <code>Authorization</code> başlığında gönder:</p>
+  <pre><code>Authorization: Bearer hykb_xxxxxxxxxxxxxxxxxxxxxxxx</code><button class="copy">Kopyala</button></pre>
+  <p>İki tür token var:</p>
+  <table>
+    <tr><th>Token</th><th>Kim adına</th><th>Nereden alınır</th></tr>
+    <tr><td><code>hykb_…</code></td><td><b>Bot kimliği</b> — ayrı bir kullanıcı gibi görünür, "BOT" rozeti taşır</td><td>Ayarlar → Botlar → Yeni bot</td></tr>
+    <tr><td><code>hyku_…</code></td><td><b>Senin hesabın</b> — senin adına işlem yapar</td><td>Ayarlar → Botlar → Kişisel API token</td></tr>
+  </table>
+
+  <div class="card warn">
+    <b>⚠️ Token güvenliği</b>
+    <p style="margin:8px 0 0">Token <b>yalnızca üretildiği anda</b> gösterilir. Bir daha görüntülenemez. Kaybedersen <code>Token yenile</code> ile yenisini üret — eskisi anında geçersiz olur.</p>
+  </div>
+
+  <h2>Yetki (scope) seviyeleri</h2>
+  <table>
+    <tr><th>Scope</th><th>Yapabildiği</th></tr>
+    <tr><td><code>read</code></td><td>Sohbetleri ve mesajları okur</td></tr>
+    <tr><td><code>write</code></td><td>Okur + mesaj gönderir</td></tr>
+    <tr><td><code>admin</code></td><td>Yazar + üye/ayar işlemleri</td></tr>
+    <tr><td><code>*</code></td><td>Her şey</td></tr>
+  </table>
+
+  <h2>Uçlar (endpoints)</h2>
+
+  <h3><span class="badge get">GET</span> /api/agent/me</h3>
+  <p>Token'ın kim olduğunu ve ne yapabildiğini döner. İlk test için bunu kullan.</p>
+  <pre><code>curl https://hykchat.onrender.com/api/agent/me \
+  -H "Authorization: Bearer hykb_xxxxx"</code><button class="copy">Kopyala</button></pre>
+  <pre><code>{
+  "ok": true,
+  "isBot": true,
+  "id": "bot_f9fbb821d81dd3ce",
+  "nick": "TestBot",
+  "scope": ["*"],
+  "can": { "read": true, "write": true, "admin": true }
+}</code><button class="copy">Kopyala</button></pre>
+
+  <h3><span class="badge get">GET</span> /api/agent/chats</h3>
+  <p>Botun üye olduğu sohbetler.</p>
+  <pre><code>curl https://hykchat.onrender.com/api/agent/chats \
+  -H "Authorization: Bearer hykb_xxxxx"</code><button class="copy">Kopyala</button></pre>
+  <pre><code>{
+  "chats": [
+    { "id": "c_mx7l7hccefru2g", "name": "Aile", "type": "group", "members": 4,
+      "lastMessage": { "from": "halit", "nick": "Halit", "text": "selam", "ts": 1796370402652 } }
+  ]
+}</code><button class="copy">Kopyala</button></pre>
+
+  <h3><span class="badge get">GET</span> /api/agent/chats/:id/messages</h3>
+  <p>Sohbetin son mesajları. <code>limit</code> (en fazla 200) ve <code>since</code> (unix ms — sadece yeni mesajlar) parametreleri.</p>
+  <pre><code>curl "https://hykchat.onrender.com/api/agent/chats/c_mx7l7hccefru2g/messages?limit=20" \
+  -H "Authorization: Bearer hykb_xxxxx"</code><button class="copy">Kopyala</button></pre>
+  <pre><code>{
+  "chat": { "id": "c_mx7l7hccefru2g", "name": "Aile", "type": "group", "members": 4 },
+  "messages": [
+    { "id": "m_xxx", "from": "halit", "nick": "Halit", "text": "selam", "ts": 1796370402652,
+      "type": "text", "isBot": false, "media": null, "reply": null }
+  ]
+}</code><button class="copy">Kopyala</button></pre>
+
+  <h3><span class="badge post">POST</span> /api/agent/send</h3>
+  <p>Mesaj gönder. <code>@kullanici</code> yazarsan bahsetme bildirimi gider.</p>
+  <pre><code>curl -X POST https://hykchat.onrender.com/api/agent/send \
+  -H "Authorization: Bearer hykb_xxxxx" \
+  -H "Content-Type: application/json" \
+  -d '{"chat":"c_mx7l7hccefru2g","text":"Merhaba! @halit"}'</code><button class="copy">Kopyala</button></pre>
+  <pre><code>{ "ok": true, "message": { "id": "m_xxx", "from": "bot_xxx", "nick": "TestBot",
+    "text": "Merhaba! @halit", "ts": 1796370402652, "isBot": true } }</code><button class="copy">Kopyala</button></pre>
+
+  <h3><span class="badge post">POST</span> /api/agent/chats/:id/typing</h3>
+  <p>"Yazıyor…" göstergesi. Uzun cevaplardan önce çağır.</p>
+  <pre><code>curl -X POST https://hykchat.onrender.com/api/agent/chats/c_mx7l7hccefru2g/typing \
+  -H "Authorization: Bearer hykb_xxxxx"</code><button class="copy">Kopyala</button></pre>
+
+  <h2>Örnek: etiketlendiğinde cevap veren bot</h2>
+  <p>Botunu gruba ekle, sonra şu döngüyü çalıştır. <code>@BotAdi</code> geçen mesajlara cevap verir.</p>
+  <pre><code>// Node.js — 10 saniyede bir yeni mesajları kontrol et
+const BASE = "https://hykchat.onrender.com";
+const TOKEN = "hykb_xxxxx";              // Ayarlar → Botlar
+const CHAT  = "c_mx7l7hccefru2g";        // grup id'si
+const NICK  = "Bot";                     // botun görünen adı
+let since = Date.now();
+
+async function tick() {
+  const r = await fetch(`${BASE}/api/agent/chats/${CHAT}/messages?since=${since}`, {
+    headers: { Authorization: `Bearer ${TOKEN}` },
+  });
+  const { messages } = await r.json();
+
+  for (const m of messages) {
+    since = Math.max(since, m.ts);
+    if (m.isBot) continue;                        // kendi mesajını atla
+    if (!m.text.toLowerCase().includes("@" + NICK.toLowerCase())) continue;
+
+    // burada yapay zekanı çağır: cevap = await ai(m.text)
+    const cevap = "Bunu duydum: " + m.text.replace(new RegExp("@" + NICK, "gi"), "").trim();
+
+    await fetch(`${BASE}/api/agent/chats/${CHAT}/typing`, {
+      method: "POST", headers: { Authorization: `Bearer ${TOKEN}` },
+    });
+
+    await fetch(`${BASE}/api/agent/send`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ chat: CHAT, text: cevap }),
+    });
+  }
+}
+
+setInterval(tick, 10000);</code><button class="copy">Kopyala</button></pre>
+
+  <h2>Örnek: kullanıcı emri verince işlem yapan ajan</h2>
+  <p>Kişisel token (<code>hyku_…</code>) ile kendi hesabın adına işlem yaparsın.</p>
+  <pre><code>const TOKEN = "hyku_xxxxx";   // Ayarlar → Botlar → Kişisel API token
+
+// 1) tüm sohbetlerini listele
+const chats = await fetch(`${BASE}/api/agent/chats`, {
+  headers: { Authorization: `Bearer ${TOKEN}` },
+}).then((r) => r.json());
+
+// 2) bir sohbete mesaj at
+await fetch(`${BASE}/api/agent/send`, {
+  method: "POST",
+  headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+  body: JSON.stringify({ chat: chats.chats[0].id, text: "Emir yerine getirildi ✅" }),
+});</code><button class="copy">Kopyala</button></pre>
+
+  <h2>Hata kodları</h2>
+  <table>
+    <tr><th>Kod</th><th>Anlamı</th></tr>
+    <tr><td><code>401</code></td><td>Token geçersiz veya iptal edilmiş</td></tr>
+    <tr><td><code>403</code></td><td>Yetki yok — scope yetersiz veya bot bu sohbetin üyesi değil</td></tr>
+    <tr><td><code>404</code></td><td>Sohbet bulunamadı</td></tr>
+    <tr><td><code>400</code></td><td>Mesaj boş veya geçersiz istek</td></tr>
+  </table>
+
+  <h2>Yönetim uçları</h2>
+  <p>Bunlar kullanıcı oturumu ister (tarayıcıdan).</p>
+  <table>
+    <tr><th>Uç</th><th>Açıklama</th></tr>
+    <tr><td><span class="badge post">POST</span> <code>/api/bots</code></td><td>Yeni bot + token</td></tr>
+    <tr><td><span class="badge get">GET</span> <code>/api/bots</code></td><td>Botlarını listele</td></tr>
+    <tr><td><span class="badge post">POST</span> <code>/api/bots/:id/token</code></td><td>Token yenile</td></tr>
+    <tr><td><span class="badge post">POST</span> <code>/api/bots/:id/revoke</code></td><td>Token iptal</td></tr>
+    <tr><td><span class="badge del">DELETE</span> <code>/api/bots/:id</code></td><td>Botu sil</td></tr>
+    <tr><td><span class="badge post">POST</span> <code>/api/chats/:id/bots</code></td><td>Botu gruba ekle</td></tr>
+    <tr><td><span class="badge post">POST</span> <code>/api/chats/:id/bots/remove</code></td><td>Botu gruptan çıkar</td></tr>
+    <tr><td><span class="badge post">POST</span> <code>/api/tokens</code></td><td>Kişisel token üret</td></tr>
+    <tr><td><span class="badge get">GET</span> <code>/api/tokens</code></td><td>Kişisel tokenları listele</td></tr>
+    <tr><td><span class="badge del">DELETE</span> <code>/api/tokens/:id</code></td><td>Kişisel token iptal</td></tr>
+  </table>
+
+  <div style="margin-top:40px"><button class="btn ghost" onclick="location.href='/settings.html'">← Ayarlar'a dön</button></div>
+</div>
+<script>
+document.querySelectorAll(".copy").forEach((b) => {
+  b.onclick = async () => {
+    const code = b.parentElement.querySelector("code").textContent;
+    try { await navigator.clipboard.writeText(code); b.textContent = "✓ Kopyalandı"; }
+    catch (e) { b.textContent = "Kopyalanamadı"; }
+    setTimeout(() => (b.textContent = "Kopyala"), 1500);
+  };
+});
+</script></body></html>

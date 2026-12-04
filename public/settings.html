@@ -30,6 +30,16 @@ input[type=range]{width:100%}
     <div class="sw"><span>Mesaj önizlemesi</span><input type="checkbox" id="prev"></div>
     <div class="sw" style="border:0"><span>Enter ile gönder</span><input type="checkbox" id="enter"></div>
   </div>
+  <div class="card" id="botsCard"><h3>🤖 Botlar</h3>
+    <div class="sub" style="margin:0 0 12px;font-size:12px">Arkadaşlarının botları ve kendi botların. Token bir kez gösterilir.</div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn" id="btnNewBot">+ Yeni bot</button>
+      <button class="btn ghost" id="btnNewToken">🔑 Kişisel API token</button>
+      <a class="btn ghost" href="/bot-api.html" target="_blank">📖 API dokümanı</a>
+    </div>
+    <div id="botList"></div>
+    <div id="tokList" style="margin-top:14px"></div>
+  </div>
   <div class="card"><h3>Güvenlik</h3>
     <label>Mevcut şifre</label><input class="inp" type="password" id="cur">
     <label>Yeni şifre</label><input class="inp" type="password" id="new">
@@ -59,6 +69,187 @@ input[type=range]{width:100%}
     try{ await API.changePass($("#cur").value,$("#new").value); UI.toast("Şifre değişti","ok"); $("#cur").value="";$("#new").value=""; }
     catch(e){UI.toast(e.message,"err");}
   };
+  /* ================= BOTLAR ================= */
+  const esc = (t) => UI.esc ? UI.esc(String(t)) : String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  async function loadBots() {
+    const box = $("#botList");
+    const tokBox = $("#tokList");
+    box.innerHTML = '<div class="sub" style="font-size:12px">Yükleniyor…</div>';
+    try {
+      const [b, t] = await Promise.all([API.get("/api/bots"), API.get("/api/tokens")]);
+      // --- botlar ---
+      if (!b.bots || !b.bots.length) {
+        box.innerHTML = '<div class="sub" style="font-size:12px;margin:0">Henüz bot yok. "+ Yeni bot" ile oluştur.</div>';
+      } else {
+        box.innerHTML = b.bots.map((x) => `
+          <div class="card" style="background:rgba(255,255,255,.03);padding:14px;margin-bottom:10px">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+              <div style="width:34px;height:34px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:17px">🤖</div>
+              <div style="flex:1;min-width:0">
+                <div style="font-weight:600;font-size:14px">${esc(x.name)} ${x.revoked ? '<span style="color:var(--err);font-size:11px">(iptal)</span>' : ''}</div>
+                <div class="sub" style="font-size:11px;margin:0">@${esc(x.nick)} · ${esc((x.scope || []).join(", "))}</div>
+              </div>
+            </div>
+            <div style="font-family:monospace;font-size:11px;color:var(--dim);background:rgba(0,0,0,.3);padding:6px 8px;border-radius:6px;margin-bottom:8px">${esc(x.tokenPreview || "—")}</div>
+            <div class="row" style="gap:6px">
+              <button class="btn sm ghost" data-bottok="${x.id}">Token yenile</button>
+              <button class="btn sm ghost" data-addgrp="${x.id}">Gruba ekle</button>
+              <button class="btn sm ghost" data-botrev="${x.id}">${x.revoked ? "Aktifleştir" : "İptal et"}</button>
+              <button class="btn sm danger" data-botdel="${x.id}">Sil</button>
+            </div>
+          </div>`).join("");
+      }
+      // --- kisisel tokenlar ---
+      if (t.tokens && t.tokens.length) {
+        tokBox.innerHTML = '<h3 style="margin-top:6px">🔑 Kişisel tokenlar</h3>' + t.tokens.map((k) => `
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px">
+            <div style="flex:1;min-width:0">
+              <div>${esc(k.label)} ${k.revoked ? '<span style="color:var(--err);font-size:11px">(iptal)</span>' : ''}</div>
+              <div class="sub" style="font-size:11px;margin:0;font-family:monospace">${esc(k.tokenPreview || "—")} · ${esc((k.scope || []).join(", "))}</div>
+            </div>
+            <button class="btn sm danger" data-tokdel="${k.id}">İptal</button>
+          </div>`).join("");
+      } else tokBox.innerHTML = "";
+
+      bindBotActions();
+    } catch (e) {
+      box.innerHTML = '<div class="sub" style="color:var(--err);font-size:12px">' + esc(e.message) + "</div>";
+    }
+  }
+
+  function bindBotActions() {
+    document.querySelectorAll("[data-bottok]").forEach((b) => {
+      b.onclick = async () => {
+        try {
+          const r = await API.post("/api/bots/" + b.dataset.bottok + "/token", {});
+          showToken(r.token, "Yeni token (eski geçersiz oldu)");
+          loadBots();
+        } catch (e) { UI.toast(e.message, "err"); }
+      };
+    });
+    document.querySelectorAll("[data-botrev]").forEach((b) => {
+      b.onclick = async () => {
+        if (!confirm("Bu botun token'ı iptal edilsin mi? Bot artık yazamaz.")) return;
+        try { await API.post("/api/bots/" + b.dataset.botrev + "/revoke", {}); UI.toast("İptal edildi", "ok"); loadBots(); }
+        catch (e) { UI.toast(e.message, "err"); }
+      };
+    });
+    document.querySelectorAll("[data-botdel]").forEach((b) => {
+      b.onclick = async () => {
+        if (!confirm("Bu bot tamamen silinsin mi? Tüm gruplardan çıkarılır. Geri alınamaz.")) return;
+        try { await API.del("/api/bots/" + b.dataset.botdel); UI.toast("Silindi", "ok"); loadBots(); }
+        catch (e) { UI.toast(e.message, "err"); }
+      };
+    });
+    document.querySelectorAll("[data-tokdel]").forEach((b) => {
+      b.onclick = async () => {
+        if (!confirm("Bu token iptal edilsin mi?")) return;
+        try { await API.del("/api/tokens/" + b.dataset.tokdel); UI.toast("İptal edildi", "ok"); loadBots(); }
+        catch (e) { UI.toast(e.message, "err"); }
+      };
+    });
+    document.querySelectorAll("[data-addgrp]").forEach((b) => {
+      b.onclick = async () => {
+        try {
+          const { chats } = await API.chats();
+          const groups = (chats || []).filter((c) => c.type !== "direct");
+          if (!groups.length) return UI.toast("Önce bir grup oluştur", "err");
+          UI.modal({
+            title: "Botu gruba ekle",
+            body: groups.map((c) => `<button class="btn ghost" style="width:100%;margin-bottom:6px;text-align:left" data-cid="${c.id}">${esc(c.name || "Grup")}</button>`).join(""),
+            onMount(box, close) {
+              box.querySelectorAll("[data-cid]").forEach((x) => {
+                x.onclick = async () => {
+                  try {
+                    await API.post("/api/chats/" + x.dataset.cid + "/bots", { bot: b.dataset.addgrp });
+                    UI.toast("Gruba eklendi", "ok"); close();
+                  } catch (e) { UI.toast(e.message, "err"); }
+                };
+              });
+            },
+          });
+        } catch (e) { UI.toast(e.message, "err"); }
+      };
+    });
+  }
+
+  function showToken(token, title) {
+    UI.modal({
+      title: title || "Token",
+      body: `<div style="font-size:13px;color:var(--dim);margin-bottom:10px">Bu token <b style="color:var(--warn)">bir daha gösterilmeyecek</b>. Şimdi kopyala ve güvenli yerde sakla.</div>
+        <textarea readonly id="tokOut" style="width:100%;height:80px;font-family:monospace;font-size:12px;background:rgba(0,0,0,.4);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;resize:none">${esc(token)}</textarea>`,
+      footer: `<button class="btn ghost" data-copy>📋 Kopyala</button><button class="btn" data-close>Tamam</button>`,
+      onMount(box, close) {
+        box.querySelector("[data-copy]").onclick = async () => {
+          try { await navigator.clipboard.writeText(token); UI.toast("Kopyalandı", "ok"); }
+          catch (e) { box.querySelector("#tokOut").select(); UI.toast("Seçildi — Ctrl+C ile kopyala", "ok"); }
+        };
+        box.querySelector("[data-close]").onclick = close;
+      },
+    });
+  }
+
+  $("#btnNewBot").onclick = () => {
+    UI.modal({
+      title: "Yeni bot",
+      body: `<label>Bot adı</label><input class="inp" id="bn" placeholder="Arkadaşımın Botu" maxlength="40">
+        <label>Görünen ad (@etiket)</label><input class="inp" id="bk" placeholder="Bot" maxlength="40">
+        <label>Yetki</label>
+        <select class="inp" id="bs">
+          <option value="*">Her şey (okuma + yazma + yönetim)</option>
+          <option value="read,write">Okuma + yazma</option>
+          <option value="read">Sadece okuma</option>
+        </select>`,
+      footer: `<button class="btn ghost" data-no>Vazgeç</button><button class="btn" data-yes>Oluştur</button>`,
+      onMount(box, close) {
+        box.querySelector("[data-no]").onclick = close;
+        box.querySelector("[data-yes]").onclick = async () => {
+          const name = box.querySelector("#bn").value.trim();
+          if (!name) return UI.toast("Bot adı gerekli", "err");
+          const nick = box.querySelector("#bk").value.trim() || name;
+          const scope = box.querySelector("#bs").value.split(",");
+          try {
+            const r = await API.post("/api/bots", { name, nick, scope });
+            close();
+            showToken(r.token, "Bot token'ı — " + name);
+            loadBots();
+          } catch (e) { UI.toast(e.message, "err"); }
+        };
+      },
+    });
+  };
+
+  $("#btnNewToken").onclick = () => {
+    UI.modal({
+      title: "Kişisel API token",
+      body: `<div style="font-size:13px;color:var(--dim);margin-bottom:12px">Bu token senin hesabın adına işlem yapar — bir AI ajanına verebilirsin.</div>
+        <label>Etiket</label><input class="inp" id="tl" placeholder="AI ajanım" maxlength="40">
+        <label>Yetki</label>
+        <select class="inp" id="ts">
+          <option value="read,write">Okuma + yazma</option>
+          <option value="*">Her şey</option>
+          <option value="read">Sadece okuma</option>
+        </select>`,
+      footer: `<button class="btn ghost" data-no>Vazgeç</button><button class="btn" data-yes>Oluştur</button>`,
+      onMount(box, close) {
+        box.querySelector("[data-no]").onclick = close;
+        box.querySelector("[data-yes]").onclick = async () => {
+          const label = box.querySelector("#tl").value.trim() || "API token";
+          const scope = box.querySelector("#ts").value.split(",");
+          try {
+            const r = await API.post("/api/tokens", { label, scope });
+            close();
+            showToken(r.token, "Kişisel token — " + label);
+            loadBots();
+          } catch (e) { UI.toast(e.message, "err"); }
+        };
+      },
+    });
+  };
+
+  loadBots();
+
   $("#devices").onclick=async()=>{
     const {sessions}=await API.sessions();
     UI.modal({title:"Oturum cihazları",body:sessions.map(s=>`<div class="sr-item" style="justify-content:space-between"><div><div>💻 ${UI.esc(s.device)} ${s.current?'<span style="color:var(--ok)">● bu cihaz</span>':''}</div><div class="sr-sub">${new Date(s.created).toLocaleString("tr-TR")}</div></div>${s.current?'':`<button class="btn sm danger" data-rev="${s.id}">Kapat</button>`}</div>`).join(""),

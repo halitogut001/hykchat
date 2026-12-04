@@ -21,6 +21,7 @@ const A = require("./lib/auth.cjs");
 const authRoutes = require("./lib/routes/auth.cjs");
 const chatRoutes = require("./lib/routes/chat.cjs");
 const liveRoutes = require("./lib/routes/live.cjs");
+const agentRoutes = require("./lib/routes/agent.cjs");
 
 const PORT = parseInt(process.env.PORT || "5177", 10);
 const ROOT = __dirname;
@@ -131,7 +132,7 @@ const server = http.createServer(async (req, res) => {
 
       // sıra önemli: canlı akış modülü en sonda değil, ama SSE dalını yukarıda
       // hallettik; burada bir modül null dönerse sıradakine geçilir.
-      const mods = [authRoutes, chatRoutes, liveRoutes];
+      const mods = [agentRoutes, authRoutes, chatRoutes, liveRoutes];
       for (let i = 0; i < mods.length; i++) {
         const out = await mods[i].handle(req, res, p, url);
         if (out !== null && out !== undefined) return;
