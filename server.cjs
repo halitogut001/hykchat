@@ -84,12 +84,32 @@ const server = http.createServer(async (req, res) => {
       const ext = path.extname(full).toLowerCase();
       const types = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".mp4": "video/mp4", ".webm": "video/webm", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".pdf": "application/pdf", ".zip": "application/zip", ".txt": "text/plain; charset=utf-8" };
       const stat = fs.statSync(full);
-      res.writeHead(200, {
+      const size = stat.size;
+      // ses/video oynatıcıları Range isteği atar; desteklenmezse <audio> hiç çalmaz
+      const range = req.headers.range;
+      const base = {
         "Content-Type": types[ext] || "application/octet-stream",
-        "Content-Length": stat.size,
         "Cache-Control": "public, max-age=31536000",
         "Access-Control-Allow-Origin": "*",
-      });
+        "Accept-Ranges": "bytes",
+      };
+      if (range) {
+        const m = /bytes=(\d*)-(\d*)/.exec(range);
+        let start = m && m[1] ? parseInt(m[1], 10) : 0;
+        let end = m && m[2] ? parseInt(m[2], 10) : size - 1;
+        if (isNaN(start) || start < 0) start = 0;
+        if (isNaN(end) || end >= size) end = size - 1;
+        if (start > end) {
+          res.writeHead(416, Object.assign({}, base, { "Content-Range": "bytes */" + size }));
+          return res.end();
+        }
+        res.writeHead(206, Object.assign({}, base, {
+          "Content-Range": "bytes " + start + "-" + end + "/" + size,
+          "Content-Length": end - start + 1,
+        }));
+        return fs.createReadStream(full, { start, end }).pipe(res);
+      }
+      res.writeHead(200, Object.assign({}, base, { "Content-Length": size }));
       return fs.createReadStream(full).pipe(res);
     }
 

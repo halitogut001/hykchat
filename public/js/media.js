@@ -145,8 +145,9 @@ const Media = (() => {
         rec = null;
         stream = null;
         if (!blob.size) return resolve(null);
+        const ext = (blob.type.split("/")[1] || "webm").split(";")[0];
         const dataUrl = await blobToDataURL(blob);
-        resolve({ dataUrl, name: "sesli-mesaj.webm", mime: blob.type, size: blob.size, kind: "audio", duration: Math.round(dur) });
+        resolve({ dataUrl, name: "sesli-mesaj." + ext, mime: blob.type, size: blob.size, kind: "audio", duration: Math.round(dur) });
       };
       rec.stop();
     });

@@ -236,6 +236,14 @@ const Render = (() => {
       a.controls = true;
       a.className = "media-audio";
       a.preload = "metadata";
+      // oynatılamazsa sessizce boş kalmasın: nedeni göster + indirme bağlantısı ver
+      a.onerror = () => {
+        if (box.querySelector(".audio-err")) return;
+        const e = document.createElement("div");
+        e.className = "audio-err";
+        e.innerHTML = "⚠ Ses oynatılamıyor. <a href=\"" + md.url + "\" target=\"_blank\" rel=\"noopener\" download>İndir</a>";
+        box.appendChild(e);
+      };
       box.appendChild(a);
       if (md.duration) {
         const d = document.createElement("span");
