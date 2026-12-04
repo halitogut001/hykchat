@@ -20,7 +20,18 @@ const Calls = (() => {
       rv.play().catch(() => {});
       rv.style.display = "block";
     });
-    RTC.on("ended", () => hideUI());
+    RTC.on("state", ({ state, ice }) => {
+      const s = $("#callStatus");
+      if (!s) return;
+      if (state === "failed") s.textContent = "Bağlantı kurulamadı — ağ engelliyor olabilir";
+      else if (state === "connected") s.textContent = "Bağlandı";
+      else if (state === "connecting" && ice === "checking") s.textContent = "Bağlanıyor…";
+    });
+    RTC.on("ended", (c) => {
+      const s = $("#callStatus");
+      if (s && c && c.reason) { s.textContent = c.reason; setTimeout(hideUI, 1400); return; }
+      hideUI();
+    });
     RTC.on("rejected", () => {
       const s = $("#callStatus"); if (s) s.textContent = "Reddedildi";
       setTimeout(hideUI, 1200);

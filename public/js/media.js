@@ -109,8 +109,20 @@ const Media = (() => {
   }
 
   async function startRecording(onTick) {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("Tarayıcı mikrofonu desteklemiyor.");
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Tarayıcı mikrofonu desteklemiyor. Siteyi https:// üzerinden açmalısın.");
+    }
+    if (!window.MediaRecorder) throw new Error("Bu tarayıcı ses kaydını desteklemiyor.");
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (e) {
+      if (e.name === "NotAllowedError" || e.name === "SecurityError") {
+        throw new Error("Mikrofon izni verilmedi. Adres çubuğundaki kilit simgesinden izin ver.");
+      }
+      if (e.name === "NotFoundError") throw new Error("Mikrofon bulunamadı.");
+      if (e.name === "NotReadableError") throw new Error("Mikrofon başka bir uygulama tarafından kullanılıyor.");
+      throw new Error("Mikrofona erişilemedi: " + (e.message || e.name));
+    }
     const mime = bestMime();
     rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     chunks = [];
