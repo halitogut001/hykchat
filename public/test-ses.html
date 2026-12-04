@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ses Testi — HYK</title>
+<style>
+  :root{--bg:#0e1116;--panel:#161b22;--panel2:#1d242d;--line:#2a3441;--txt:#e6edf3;--dim:#8b949e;--accent:#6b8afd;--ok:#3fb950;--err:#f85149;--warn:#d29922}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px 16px 60px}
+  .wrap{max-width:720px;margin:0 auto}
+  h1{font-size:21px;margin:0 0 4px}
+  .sub{color:var(--dim);font-size:13.5px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:14px;margin:0 0 12px;color:var(--dim);font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+  .meter{height:34px;background:var(--panel2);border-radius:9px;overflow:hidden;position:relative;display:flex;align-items:flex-end}
+  .meter .bar{height:100%;width:0%;background:linear-gradient(90deg,var(--ok),#7ee787);transition:width .05s linear;border-radius:9px}
+  .meter .peak{position:absolute;top:0;bottom:0;width:2px;background:var(--err);left:0;transition:left .1s}
+  .db{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--dim);margin-top:6px;display:flex;justify-content:space-between}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  button{border:0;border-radius:10px;padding:11px 18px;font-size:14.5px;font-weight:600;cursor:pointer;background:var(--panel2);color:var(--txt);transition:.15s}
+  button:hover:not(:disabled){filter:brightness(1.25)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff}
+  button.danger{background:var(--err);color:#fff}
+  .result{font-size:14px;padding:12px 14px;border-radius:10px;margin-top:14px;display:none}
+  .result.show{display:block}
+  .result.ok{background:rgba(63,185,80,.12);border:1px solid rgba(63,185,80,.35);color:#7ee787}
+  .result.err{background:rgba(248,81,73,.12);border:1px solid rgba(248,81,73,.35);color:#ff9c96}
+  .result.warn{background:rgba(210,153,34,.12);border:1px solid rgba(210,153,34,.35);color:#e3b341}
+  .result b{display:block;margin-bottom:3px}
+  audio{width:100%;margin-top:12px;display:none}
+  audio.show{display:block}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;font-variant-numeric:tabular-nums}
+  .kv span:nth-child(odd){color:var(--dim)}
+  .kv span:nth-child(even){word-break:break-all}
+  .hint{font-size:12.5px;color:var(--dim);margin-top:10px}
+  code{background:var(--panel2);padding:1.5px 6px;border-radius:5px;font-size:12.5px}
+  select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13.5px;width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎙 Ses Testi</h1>
+  <div class="sub">Bu sayfa hiçbir şey göndermez, veritabanına yazmaz. Sadece mikrofonunu test eder.</div>
+
+  <div class="card">
+    <h2>1 · Mikrofon cihazı</h2>
+    <select id="device"><option value="">— varsayılan mikrofon —</option></select>
+    <div class="hint">Liste boşsa önce aşağıdaki "Mikrofonu Aç" düğmesine bas; izin verince cihazlar dolar.</div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Canlı ses seviyesi</h2>
+    <div class="meter"><div class="bar" id="bar"></div><div class="peak" id="peak"></div></div>
+    <div class="db"><span id="dbTxt">—</span><span id="peakTxt">tepe: —</span></div>
+    <div class="btns">
+      <button class="primary" id="btnOpen">🎤 Mikrofonu Aç</button>
+      <button id="btnRec" disabled>⏺ Kaydet</button>
+      <button class="danger" id="btnStop" disabled>⏹ Durdur</button>
+    </div>
+    <div class="hint">Konuşurken yeşil çubuk oynamalı. Hiç oynamıyorsa mikrofon sessiz geliyor demektir.</div>
+  </div>
+
+  <div class="card">
+    <h2>3 · Kayıt sonucu</h2>
+    <div class="result" id="result"></div>
+    <audio id="player" controls></audio>
+    <div class="kv" id="info" style="margin-top:12px"></div>
+    <div class="btns">
+      <a id="dl" style="display:none" download><button>⬇ Dosyayı indir</button></a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>4 · Tarayıcı bilgisi</h2>
+    <div class="kv" id="env"></div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const bar = $("#bar"), peakEl = $("#peak"), dbTxt = $("#dbTxt"), peakTxt = $("#peakTxt");
+const result = $("#result"), player = $("#player"), info = $("#info"), dl = $("#dl");
+const deviceSel = $("#device");
+
+let stream = null, ctx = null, analyser = null, rafId = null;
+let rec = null, chunks = [], recStart = 0;
+let peakDb = -Infinity;
+
+const dbOf = (v) => (v <= 0 ? -Infinity : 20 * Math.log10(v));
+
+function showResult(kind, title, msg) {
+  result.className = "result show " + kind;
+  result.innerHTML = "<b>" + title + "</b>" + msg;
+}
+
+/* ---------- cihaz listesi ---------- */
+async function listDevices() {
+  try {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    const mics = all.filter((d) => d.kind === "audioinput");
+    const cur = deviceSel.value;
+    deviceSel.innerHTML = '<option value="">— varsayılan mikrofon —</option>';
+    mics.forEach((d, i) => {
+      const o = document.createElement("option");
+      o.value = d.deviceId;
+      o.textContent = d.label || ("Mikrofon " + (i + 1));
+      deviceSel.appendChild(o);
+    });
+    if (cur) deviceSel.value = cur;
+    return mics;
+  } catch (e) { return []; }
+}
+
+/* ---------- mikrofonu aç ---------- */
+async function openMic() {
+  if (stream) closeMic();
+  const devId = deviceSel.value;
+  const constraints = {
+    audio: devId
+      ? { deviceId: { exact: devId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      : { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+  };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia(constraints);
+  } catch (e) {
+    showResult("err", "Mikrofon açılamadı", "Hata: <code>" + e.name + "</code> — " + e.message);
+    return;
+  }
+  await listDevices();
+
+  const track = stream.getAudioTracks()[0];
+  const st = track.getSettings ? track.getSettings() : {};
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = ctx.createMediaStreamSource(stream);
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0.6;
+  src.connect(analyser);
+
+  const buf = new Float32Array(analyser.fftSize);
+  peakDb = -Infinity;
+  const tick = () => {
+    analyser.getFloatTimeDomainData(buf);
+    let sum = 0, pk = 0;
+    for (let i = 0; i < buf.length; i++) { const v = buf[i]; sum += v * v; const a = Math.abs(v); if (a > pk) pk = a; }
+    const rms = Math.sqrt(sum / buf.length);
+    const db = dbOf(rms);
+    const pdb = dbOf(pk);
+    if (pdb > peakDb) peakDb = pdb;
+    const pct = Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
+    bar.style.width = pct + "%";
+    peakEl.style.left = Math.max(0, Math.min(100, ((peakDb + 60) / 60) * 100)) + "%";
+    dbTxt.textContent = db === -Infinity ? "sessiz (−∞ dB)" : db.toFixed(1) + " dB";
+    peakTxt.textContent = "tepe: " + (peakDb === -Infinity ? "—" : peakDb.toFixed(1) + " dB");
+    rafId = requestAnimationFrame(tick);
+  };
+  tick();
+
+  info.innerHTML =
+    '<span>Cihaz</span><span>' + (track.label || "(adsız)") + '</span>' +
+    '<span>Örnekleme</span><span>' + (st.sampleRate || "?") + ' Hz</span>' +
+    '<span>Kanallar</span><span>' + (st.channelCount || "?") + '</span>' +
+    '<span>echoCancellation</span><span>' + st.echoCancellation + '</span>' +
+    '<span>noiseSuppression</span><span>' + st.noiseSuppression + '</span>' +
+    '<span>autoGainControl</span><span>' + st.autoGainControl + '</span>';
+
+  $("#btnRec").disabled = false;
+  showResult("ok", "Mikrofon açıldı", "Şimdi konuş — yeşil çubuk oynuyor mu? Oynuyorsa <b>Kaydet</b>'e bas.");
+}
+
+function closeMic() {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+  if (ctx) { try { ctx.close(); } catch (e) {} ctx = null; }
+  analyser = null;
+  bar.style.width = "0%";
+  $("#btnRec").disabled = true;
+}
+
+/* ---------- kayıt ---------- */
+function bestMime() {
+  const opts = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/ogg"];
+  for (const m of opts) if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+  return "";
+}
+
+function startRec() {
+  if (!stream) return;
+  const mime = bestMime();
+  chunks = [];
+  rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    const type = rec.mimeType || "audio/webm";
+    const blob = new Blob(chunks, { type });
+    const dur = (Date.now() - recStart) / 1000;
+    const url = URL.createObjectURL(blob);
+
+    player.src = url;
+    player.classList.add("show");
+    dl.href = url;
+    dl.download = "ses-testi." + (type.split("/")[1] || "webm").split(";")[0];
+    dl.style.display = "inline-block";
+
+    // sessizlik ölçümü: kaydı tekrar çöz ve RMS'e bak
+    (async () => {
+      let rmsDb = null;
+      try {
+        const ab = await blob.arrayBuffer();
+        const c2 = new (window.AudioContext || window.webkitAudioContext)();
+        const decoded = await c2.decodeAudioData(ab.slice(0));
+        const ch = decoded.getChannelData(0);
+        let sum = 0;
+        for (let i = 0; i < ch.length; i++) sum += ch[i] * ch[i];
+        rmsDb = dbOf(Math.sqrt(sum / ch.length));
+        await c2.close();
+      } catch (e) { rmsDb = "çözülemedi: " + e.name; }
+
+      info.innerHTML +=
+        '<span>Format</span><span>' + type + '</span>' +
+        '<span>Boyut</span><span>' + blob.size + ' bayt</span>' +
+        '<span>Süre</span><span>' + dur.toFixed(1) + ' sn</span>' +
+        '<span>Kayıt RMS</span><span>' + (typeof rmsDb === "number" ? rmsDb.toFixed(1) + " dB" : rmsDb) + '</span>' +
+        '<span>Canlı tepe</span><span>' + (peakDb === -Infinity ? "—" : peakDb.toFixed(1) + " dB") + '</span>';
+
+      if (typeof rmsDb === "number" && rmsDb < -50) {
+        showResult("err", "Kayıt sessiz çıktı", "Canlı tepe <b>" + (peakDb === -Infinity ? "—" : peakDb.toFixed(1)) + " dB</b>, kayıt RMS <b>" + rmsDb.toFixed(1) + " dB</b>. Mikrofon neredeyse hiç ses almıyor. Aşağıdaki oynatıcıda da ses duymazsın.");
+      } else if (typeof rmsDb === "number") {
+        showResult("ok", "Kayıt sağlam görünüyor", "RMS <b>" + rmsDb.toFixed(1) + " dB</b> — gerçek ses var. Oynatıcıdan dinle. Ses geliyorsa sorun uygulamanın oynatıcısında, mikrofon değil.");
+      } else {
+        showResult("warn", "Kayıt çözülemedi", "Tarayıcı bu formatı çözemedi: " + rmsDb);
+      }
+    })();
+
+    $("#btnRec").disabled = false;
+    $("#btnStop").disabled = true;
+  };
+  recStart = Date.now();
+  rec.start(250);
+  $("#btnRec").disabled = true;
+  $("#btnStop").disabled = false;
+  showResult("ok", "Kaydediliyor…", "Konuş, sonra <b>Durdur</b>'a bas.");
+}
+
+function stopRec() {
+  if (!rec || rec.state === "inactive") return;
+  rec.stop();
+}
+
+/* ---------- ortam bilgisi ---------- */
+function env() {
+  const secure = window.isSecureContext;
+  const row = (k, v) => '<span>' + k + '</span><span>' + v + '</span>';
+  $("#env").innerHTML =
+    row("Adres", location.origin) +
+    row("Güvenli bağlam", secure ? "✅ evet (https veya localhost)" : "❌ HAYIR — mikrofon çalışmaz") +
+    row("mediaDevices", navigator.mediaDevices ? "✅ var" : "❌ yok") +
+    row("MediaRecorder", window.MediaRecorder ? "✅ var" : "❌ yok") +
+    row("webm;codecs=opus", window.MediaRecorder && MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "✅" : "❌") +
+    row("audio/mp4", window.MediaRecorder && MediaRecorder.isTypeSupported("audio/mp4") ? "✅" : "❌") +
+    row("Seçilen format", bestMime() || "(tarayıcı varsayılanı)") +
+    row("Tarayıcı", navigator.userAgent);
+  if (!secure) showResult("err", "Güvenli bağlantı yok", "Mikrofon sadece <code>https://</code> veya <code>localhost</code> üzerinde çalışır.");
+}
+
+/* ---------- bağla ---------- */
+$("#btnOpen").onclick = openMic;
+$("#btnRec").onclick = startRec;
+$("#btnStop").onclick = stopRec;
+deviceSel.onchange = () => { if (stream) openMic(); };
+if (navigator.mediaDevices) {
+  navigator.mediaDevices.ondevicechange = listDevices;
+  listDevices();
+}
+env();
+</script>
+</body>
+</html>
