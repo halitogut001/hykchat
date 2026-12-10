@@ -29,6 +29,12 @@ const App = (() => {
       const { user } = await API.me();
       Store.me = user;
     } catch (e) {
+      // banlanmış hesap: sessizce login'e atma, sebebi göster
+      if (e && e.status === 403) {
+        API.setToken(null);
+        try { sessionStorage.setItem("hyk_banned", JSON.stringify((e.data && e.data.ban) || {})); } catch (e2) {}
+        return (location.href = "/login.html?banned=1");
+      }
       API.setToken(null);
       return (location.href = "/login.html");
     }
@@ -52,6 +58,11 @@ const App = (() => {
     Live.on("typing", onTyping);
     Live.on("read", onRead);
     Live.on("presence", onPresence);
+    Live.on("chat:removed", async (d) => {
+      toast("Bir sohbetten çıkarıldın", "err");
+      if (d && d.chat && S.active === d.chat) closeChat();
+      loadChats();
+    });
     Live.on("chat:new", loadChats);
     Live.on("chat:update", loadChats);
     Live.on("mention", onMention);
