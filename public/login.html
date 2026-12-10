@@ -438,6 +438,22 @@ function toast(msg){
   t._tm = setTimeout(() => t.classList.remove("show"), 2400);
 }
 
+/* Banlanan hesap: kısa toast kaybolmasın, ekranda kalsın */
+function banNotice(msg){
+  let box = $("banBox");
+  if (!box){
+    box = document.createElement("div");
+    box.id = "banBox";
+    box.style.cssText = "position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;max-width:min(520px,92vw);" +
+      "background:#2a1216;border:1px solid #a83a4a;color:#ffd7dd;border-radius:12px;padding:14px 16px;font-size:13.5px;" +
+      "line-height:1.5;box-shadow:0 12px 40px rgba(0,0,0,.6)";
+    document.body.appendChild(box);
+  }
+  box.innerHTML = '<div style="font-weight:700;margin-bottom:4px">\u26d4 Bu hesap ask\u0131ya al\u0131nm\u0131\u015f</div>' +
+    '<div>' + String(msg || "").replace(/^Bu hesap ask\u0131ya al\u0131nm\u0131\u015f\.?\s*/, '') + '</div>' +
+    '<div style="margin-top:8px;font-size:12px;opacity:.75">Hatan\u0131n giderildi\u011fini d\u00fc\u015f\u00fcn\u00fcyorsan y\u00f6neticiye ba\u015fvur.</div>';
+}
+
 async function api(path, opts){
   opts = opts || {};
   const headers = { "Content-Type": "application/json" };
@@ -452,10 +468,26 @@ async function api(path, opts){
   if (!r.ok){
     const e = new Error(data.error || ("HTTP " + r.status));
     e.field = data.field;
+    e.status = r.status;
+    e.data = data;
     throw e;
   }
   return data;
 }
+
+/* sayfa ban nedeniyle açıldıysa kalıcı uyarı göster */
+(function(){
+  try {
+    if (new URLSearchParams(location.search).get("banned")) {
+      const b = JSON.parse(sessionStorage.getItem("hyk_banned") || "{}");
+      const bits = [];
+      if (b.permanent) bits.push("s\u00fcre: kal\u0131c\u0131");
+      else if (b.until) bits.push("biti\u015f: " + new Date(b.until).toLocaleString("tr-TR"));
+      if (b.reason) bits.push("sebep: " + b.reason);
+      banNotice(bits.join(" \u00b7 "));
+    }
+  } catch (e) {}
+})();
 
 /* ---- Görünüm değiştirme ---- */
 const VIEWS = ["login","register","forgot","code","reset"];
@@ -538,7 +570,8 @@ $("btnLogin").addEventListener("click", async () => {
     toast("Tekrar hoş geldin, " + d.user.nick + "!");
     setTimeout(goApp, 350);
   } catch (e){
-    toast(e.message);
+    if (e && e.status === 403 && e.data && e.data.banned) banNotice(e.message);
+    else toast(e.message);
   } finally {
     btn.disabled = false;
   }
