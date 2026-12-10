@@ -176,14 +176,7 @@ const $ = id => document.getElementById(id);
 const KEY_TOKEN = "ms_token";
 
 /* Karşı tarafın profilinde SADECE herkese açık alanlar gösterilir.
-   Telefon, e-posta, doğum tarihi ve şifre asla istenmez, gösterilmez. */
-const PEOPLE = {
-  mert_k:   { nick:"Mert Kaya",    user:"mert_k",   online:true,  bio:"Frontend geliştirici. Kahve ve kod." },
-  zeynep_d: { nick:"Zeynep Demir", user:"zeynep_d", online:true,  bio:"Ürün tasarımcısı. Arayüz ve deneyim üzerine çalışıyorum." },
-  emreefe:  { nick:"Emre Efe",     user:"emreefe",  online:false, bio:"Müzik, gitar, bisiklet." },
-  aile:     { nick:"Aile",         user:"aile",     online:false, bio:"Grup sohbeti." },
-  selinb:   { nick:"Selin Baş",    user:"selinb",   online:false, bio:"" }
-};
+   Telefon, e-posta, doğum tarihi ve şifre sunucudan hiç istenmez, gösterilmez. */
 
 const COLORS = ["#4f7cff","#b06cff","#2fb47a","#e0913a","#e05c7c","#3aa8b0","#7c8cff","#c45cd8"];
 function colorFor(str){
@@ -195,43 +188,78 @@ function initials(name){
   return name.trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
 }
 
+function timeAgo(ts){
+  if (!ts) return "";
+  const d = Date.now() - ts;
+  if (d < 60e3) return "az önce";
+  if (d < 3600e3) return Math.floor(d / 60e3) + " dk önce";
+  if (d < 864e5) return Math.floor(d / 3600e3) + " sa önce";
+  if (d < 7 * 864e5) return Math.floor(d / 864e5) + " gün önce";
+  return new Date(ts).toLocaleDateString("tr-TR");
+}
+
 function render(u){
   $("card").style.display = "block";
   $("notfound").style.display = "none";
 
-  $("avatar").style.background = colorFor(u.nick);
-  $("avatar").textContent = initials(u.nick);
+  // kapak: varsa resim, yoksa renkli degrade
+  const cov = $("cover");
+  cov.innerHTML = "";
+  if (u.cover){ const ci = document.createElement("img"); ci.src = u.cover; ci.alt = ""; cov.appendChild(ci); }
+  else cov.style.background = "linear-gradient(120deg," + colorFor(u.nick) + "55,#1a2130)";
 
-  $("nick").textContent = u.nick;
+  // avatar: varsa gerçek fotoğraf, yoksa baş harfler
+  const av = $("avatar");
+  av.innerHTML = "";
+  if (u.avatar){
+    const im = document.createElement("img"); im.src = u.avatar; im.alt = u.nick || ""; av.appendChild(im);
+    av.style.background = colorFor(u.nick);
+  } else {
+    av.style.background = colorFor(u.nick);
+    av.textContent = initials(u.nick || u.user);
+  }
+
+  $("nick").textContent = u.nick || u.user;
   $("user").textContent = "@" + u.user;
 
   const p = $("presence");
-  p.textContent = u.online ? "Çevrimiçi" : "Son görülme: dün";
-  p.className = "presence" + (u.online ? "" : " off");
+  if (u.online) { p.textContent = "Çevrimiçi"; p.className = "presence"; }
+  else if (u.lastSeen) { p.textContent = "Son görülme: " + timeAgo(u.lastSeen); p.className = "presence off"; }
+  else { p.textContent = "Çevrimdışı"; p.className = "presence off"; }
 
   const bio = $("bio");
   bio.textContent = u.bio || "Biyografi eklenmemiş.";
   bio.className = "bio" + (u.bio ? "" : " empty");
 
-  $("iNick").textContent = u.nick;
+  $("iNick").textContent = u.nick || u.user;
   $("iUser").textContent = "@" + u.user;
-  $("iStatus").textContent = u.online ? "Çevrimiçi" : "Çevrimdışı";
+  $("iStatus").textContent = u.isBot ? "Bot" : (u.online ? "Çevrimiçi" : "Çevrimdışı");
 
-  document.title = "HYK — " + u.nick;
+  document.title = "HYK — " + (u.nick || u.user);
 }
 
 const params = new URLSearchParams(location.search);
 const uname = (params.get("u") || "").toLowerCase();
-const person = PEOPLE[uname];
 
-if (!localStorage.getItem(KEY_TOKEN)){
-  location.href = "/login.html";
-} else if (person){
-  render(person);
-} else {
-  $("card").style.display = "none";
-  $("notfound").style.display = "block";
+async function loadProfile(){
+  if (!localStorage.getItem(KEY_TOKEN)) return (location.href = "/login.html");
+  if (!uname) { $("notfound").style.display = "block"; return; }
+  try {
+    const r = await fetch("/api/users/" + encodeURIComponent(uname), {
+      headers: { Authorization: "Bearer " + localStorage.getItem(KEY_TOKEN) },
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) return (location.href = "/login.html");
+    if (!r.ok || !d.user) throw new Error(d.error || "Profil bulunamadı.");
+    render(d.user);
+  } catch (e) {
+    $("card").style.display = "none";
+    $("notfound").style.display = "block";
+    const pEl = document.querySelector("#notfound p");
+    if (pEl && e.message) pEl.textContent = e.message;
+  }
 }
+loadProfile();
 
 function goBack(){
   if (history.length > 1) history.back();
