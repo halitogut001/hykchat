@@ -223,6 +223,9 @@ const Composer = (() => {
 
     $("#btnLocation").onclick = shareLocation;
 
+    const ac = $("#attachCancel");
+    if (ac) ac.onclick = () => clearAttach();
+
     $("#fileImage").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) handleFile(f); };
     $("#fileVideo").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) handleFile(f); };
     $("#fileAny").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) handleFile(f); };
@@ -359,7 +362,7 @@ const Composer = (() => {
     $("#msgInput").value = "";
     autoGrow();
     App.S.replyTo = null;
-    App.S.attached = null;
+    clearAttach();
     $("#replyBar").hidden = true;
     Store.drafts[id] = "";
     API.saveDraft(id, "").catch(() => {});
@@ -386,8 +389,33 @@ const Composer = (() => {
     try {
       const prep = await Media.prepare(file);
       App.S.attached = prep;
-      await send();
+      renderAttach();
+      const ta = $("#msgInput");
+      if (ta) ta.focus();
     } catch (e) { toast(e.message, "err"); }
+  }
+
+  /* ---- ek önizleme çubuğu ---- */
+  function renderAttach() {
+    const bar = $("#attachBar");
+    if (!bar) return;
+    const a = App.S.attached;
+    if (!a) { bar.hidden = true; return; }
+    bar.hidden = false;
+    const thumb = $("#attachThumb");
+    if (thumb) {
+      const icon = a.kind === "image" ? "🖼" : a.kind === "video" ? "🎬" : a.kind === "audio" ? "🎵" : "📄";
+      thumb.innerHTML = a.kind === "image" && a.dataUrl
+        ? '<img src="' + a.dataUrl + '" alt="">'
+        : icon;
+    }
+    const nm = $("#attachName");
+    if (nm) nm.textContent = a.name || "Dosya";
+  }
+
+  function clearAttach() {
+    App.S.attached = null;
+    renderAttach();
   }
 
   /* ---- ses kaydı ---- */
@@ -459,5 +487,5 @@ const Composer = (() => {
     });
   }
 
-  return { bind, send, handleFile, shareLocation, pollDialog, autoGrow, wrap, toggleRec, stopRec };
+  return { bind, send, handleFile, shareLocation, pollDialog, autoGrow, wrap, toggleRec, stopRec, clearAttach, renderAttach };
 })();
