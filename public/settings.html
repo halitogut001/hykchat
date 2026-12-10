@@ -64,6 +64,9 @@ input[type=range]{width:100%}
       <span class="sub" id="admStats" style="font-size:12px;margin:0"></span>
     </div>
     <div id="admList"></div>
+    <h3 style="margin-top:18px;font-size:14px">Sohbet üyeleri</h3>
+    <div class="sub" style="margin:0 0 8px;font-size:12px">Kurucu olsa bile üyeyi sohbetten çıkarabilirsin.</div>
+    <div id="admChatList"></div>
   </div>
   <div class="card"><h3>Güvenlik</h3>
     <label>Mevcut şifre</label><input class="inp" type="password" id="cur">
@@ -74,6 +77,17 @@ input[type=range]{width:100%}
   <button class="btn ghost" onclick="location.href='/'">Sohbetlere dön</button>
 </div>
 <script src="/js/api.js"></script><script src="/js/ui.js"></script><script src="/js/store.js"></script>
+<script>
+/* api.js yüklenmezse sayfa tamamen çökmesin; eksik kalan yerlerde anlaşılır hata ver */
+if (typeof window.API === "undefined") {
+  window.API = {
+    get: async (u) => { const r = await fetch(u, { headers: { Authorization: "Bearer " + (localStorage.getItem("ms_token") || "") } }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || ("İstek başarısız (" + r.status + ")")); return d; },
+    post: async (u, b) => { const r = await fetch(u, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (localStorage.getItem("ms_token") || "") }, body: JSON.stringify(b || {}) }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || ("İstek başarısız (" + r.status + ")")); return d; },
+    del: async (u) => { const r = await fetch(u, { method: "DELETE", headers: { Authorization: "Bearer " + (localStorage.getItem("ms_token") || "") } }); const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || ("İstek başarısız (" + r.status + ")")); return d; },
+    getToken: () => localStorage.getItem("ms_token"),
+  };
+}
+</script>
 <script>
 (async()=>{
   if(!API.getToken()) return location.href="/login.html";
@@ -150,6 +164,10 @@ input[type=range]{width:100%}
 
   /* ================= YÖNETİM ================= */
   let admUsers = [];
+  let admChats = [];
+  // yönetim paneli bot listesinden bağımsız açılsın (bot listesi boşsa da görünsün)
+  window.__loadAdmin = () => { try { loadAdmin(); } catch (e) {} };
+  setTimeout(() => { try { loadAdmin(); } catch (e) {} }, 0);
   const durLabel = (b) => {
     if (!b) return "";
     if (b.permanent) return "kalıcı";
@@ -171,6 +189,7 @@ input[type=range]{width:100%}
       if (!admUsers.length) { box.innerHTML = '<div class="sub" style="font-size:12px;margin:0">Kullanıcı yok.</div>'; return; }
       box.innerHTML = admUsers.map((u) => {
         const isMe = u.user === r.me;
+        const isBot = /^bot_/.test(u.user);
         const st = u.banned ? '<span style="color:var(--err);font-size:11px">⛔ askıda (' + durLabel(u.ban) + ')</span>' : (u.online ? '<span style="color:#4ade80;font-size:11px">● çevrimiçi</span>' : '<span class="sub" style="font-size:11px">çevrimdışı</span>');
         return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px">
           <div style="width:30px;height:30px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none">${esc((u.nick || u.user).slice(0, 1).toUpperCase())}</div>
@@ -180,7 +199,7 @@ input[type=range]{width:100%}
           </div>
           ${u.banned
             ? `<button class="btn sm ghost" data-admunban="${esc(u.user)}">Banı kaldır</button>`
-            : `<button class="btn sm danger" data-admban="${esc(u.user)}">Banla</button>`}
+            : `<button class="btn sm danger" data-admban="${esc(u.user)}">${isBot ? "Botu durdur" : "Banla"}</button>`}
         </div>`;
       }).join("");
 
@@ -193,9 +212,40 @@ input[type=range]{width:100%}
           catch (e) { UI.toast(e.message, "err"); }
         };
       });
+      loadAdmChats();
     } catch (e) {
       card.hidden = true;
     }
+  }
+
+  /* ---- sohbetler: kurucu olsa bile üye çıkarma ---- */
+  async function loadAdmChats() {
+    const box = $("#admChatList");
+    if (!box) return;
+    try {
+      const { chats } = await API.chats();
+      admChats = chats || [];
+      if (!admChats.length) { box.innerHTML = '<div class="sub" style="font-size:12px;margin:0">Sohbet yok.</div>'; return; }
+      box.innerHTML = admChats.map((c) => {
+        const others = (c.others || []).map((o) => o.user).filter((x) => x !== (Store.me && Store.me.user));
+        const ownerTag = c.owner ? ' <span class="sub" style="font-size:10px">kurucu: @' + esc(c.ownerNick || c.owner) + '</span>' : '';
+        const memberBtns = others.slice(0, 6).map((u) => `<button class="btn sm ghost" data-admkick="${esc(c.id)}|${esc(u)}" title="@${esc(u)} çıkar">@${esc(u)} ✕</button>`).join(" ");
+        return `<div style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="flex:1;min-width:0">${esc(c.name || c.type)} <span class="sub" style="font-size:11px">· ${c.type} · ${c.memberCount || 0} üye</span>${ownerTag}</div>
+          </div>
+          <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${memberBtns || '<span class="sub" style="font-size:11px">başka üye yok</span>'}</div>
+        </div>`;
+      }).join("");
+      box.querySelectorAll("[data-admkick]").forEach((b) => {
+        b.onclick = async () => {
+          const [cid, who] = b.dataset.admkick.split("|");
+          if (!confirm("@" + who + " bu sohbetten çıkarılsın mı?")) return;
+          try { await API.post("/api/admin/chats/" + cid + "/kick", { user: who }); UI.toast("Çıkarıldı", "ok"); loadAdmChats(); }
+          catch (e) { UI.toast(e.message, "err"); }
+        };
+      });
+    } catch (e) { box.innerHTML = '<div class="sub" style="font-size:12px">' + esc(e.message) + '</div>'; }
   }
 
   function admBanDialog(user) {
@@ -205,6 +255,9 @@ input[type=range]{width:100%}
       <h3 style="margin:0 0 12px;font-size:16px">⛔ @${esc(user)} banlansın mı?</h3>
       <label style="font-size:12px;color:var(--dim)">Sebep</label>
       <input class="inp" id="bReason" placeholder="örn: spam, hakaret" style="margin-bottom:10px">
+      ${/^bot_/.test(user) ? `<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);margin-bottom:10px">
+        <input type="checkbox" id="bBotOnly"> Sadece botu durdur (sahibine dokunma)
+      </label>` : ""}
       <label style="font-size:12px;color:var(--dim)">Süre</label>
       <select class="inp" id="bDur" style="margin-bottom:16px">
         <option value="1d">1 gün</option>
@@ -220,12 +273,15 @@ input[type=range]{width:100%}
     dlg.querySelector("#bCancel").onclick = () => dlg.remove();
     dlg.querySelector("#bOk").onclick = async () => {
       try {
+        const isBot = /^bot_/.test(user);
+        const botOnly = isBot && dlg.querySelector("#bBotOnly") && dlg.querySelector("#bBotOnly").checked;
         await API.post("/api/admin/ban", {
           user,
           reason: dlg.querySelector("#bReason").value.trim(),
           duration: dlg.querySelector("#bDur").value,
+          botOnly,
         });
-        UI.toast("Kullanıcı askıya alındı", "ok");
+        UI.toast(isBot && !botOnly ? "Botun sahibi askıya alındı" : isBot ? "Bot durduruldu" : "Kullanıcı askıya alındı", "ok");
         dlg.remove();
         loadAdmin();
       } catch (e) { UI.toast(e.message, "err"); }
