@@ -180,6 +180,7 @@ const App = (() => {
     Store.active = id;
     S.replyTo = null;
     S.editing = null;
+    if (window.Composer && Composer.clearAttach) Composer.clearAttach();
     $("#replyBar").hidden = true;
     // başka sohbete geçilince seçim modu kapanır
     if (window.Panels && Panels.toggleSelectMode) {
