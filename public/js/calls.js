@@ -60,6 +60,7 @@ const Calls = (() => {
     RTC.on("incoming", (c) => showUI(c, true));
 
     RTC.on("connected", () => {
+      UI.stopRing();
       const s = $("#callStatus"); if (s) s.textContent = "Bağlandı";
       const inc = $("#callIncoming"); if (inc) inc.hidden = true;
       attachLocal();          // kendi görüntümüz
@@ -94,6 +95,7 @@ const Calls = (() => {
     });
 
     RTC.on("ended", (c) => {
+      UI.stopRing();
       const s = $("#callStatus");
       if (s && c && c.reason) { s.textContent = c.reason; setTimeout(hideUI, 1800); return; }
       hideUI();
@@ -105,9 +107,10 @@ const Calls = (() => {
 
     const e1 = $("#callEnd"); if (e1) e1.onclick = () => RTC.end();
     const e2 = $("#callAccept"); if (e2) e2.onclick = async () => {
+      UI.stopRing();
       try { await RTC.accept(); } catch (err) { toast(err.message, "err"); hideUI(); }
     };
-    const e3 = $("#callReject"); if (e3) e3.onclick = () => { RTC.end(); hideUI(); };
+    const e3 = $("#callReject"); if (e3) e3.onclick = () => { UI.stopRing(); RTC.end(); hideUI(); };
     const e4 = $("#callMute"); if (e4) e4.onclick = (ev) => {
       const off = RTC.toggleMute();
       ev.currentTarget.classList.toggle("off", off);
@@ -143,6 +146,7 @@ const Calls = (() => {
     if (!chat || chat.type !== "dm") return toast("Arama sadece kişilerle yapılır", "err");
     const peer = chat.others[0];
     showUI({ peer: peer.user, nick: peer.nick, media: video ? "video" : "audio", incoming: false }, false);
+    try { UI.audio(); } catch (e) {}
     try {
       await RTC.startCall(peer.user, video);
       attachLocal();          // kendi görüntümüz hemen görünsün
@@ -191,6 +195,7 @@ const Calls = (() => {
   }
 
   function hideUI() {
+    UI.stopRing();
     clearInterval(timer);
     const ov = $("#callOverlay");
     if (ov) ov.hidden = true;
@@ -204,10 +209,12 @@ const Calls = (() => {
     if (!payload) return;
     if (payload.kind === "offer" && !payload.renegotiate) {
       RTC.handleIncoming(payload);
-      if (Store.prefs.soundOn) UI.beep(880, 0.25);
+      // Karşı tarafın haberi olsun: telefon zili gibi çal (2 sn çal / 1 sn sus)
+      if (Store.prefs.soundOn !== false) UI.startRing();
       return;
     }
     if (payload.kind === "reject" || payload.kind === "hangup") {
+      UI.stopRing();
       try { RTC.handleSignal(payload); } catch (e) {}
       const s = $("#callStatus");
       const ov = $("#callOverlay");
