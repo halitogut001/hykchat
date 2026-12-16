@@ -200,6 +200,7 @@ if (typeof window.API === "undefined") {
           ${u.banned
             ? `<button class="btn sm ghost" data-admunban="${esc(u.user)}">Banı kaldır</button>`
             : `<button class="btn sm danger" data-admban="${esc(u.user)}">${isBot ? "Botu durdur" : "Banla"}</button>`}
+          ${isMe ? "" : `<button class="btn sm ghost" data-admdel="${esc(u.user)}" title="Hesabı tamamen sil" style="color:var(--err)">🗑 Sil</button>`}
         </div>`;
       }).join("");
 
@@ -219,6 +220,9 @@ if (typeof window.API === "undefined") {
 
       document.querySelectorAll("[data-admban]").forEach((b) => {
         b.onclick = () => admBanDialog(b.dataset.admban);
+      });
+      document.querySelectorAll("[data-admdel]").forEach((b) => {
+        b.onclick = () => admDeleteDialog(b.dataset.admdel);
       });
       document.querySelectorAll("[data-admunban]").forEach((b) => {
         b.onclick = async () => {
@@ -406,6 +410,49 @@ if (typeof window.API === "undefined") {
         catch (e) { UI.toast(e.message, "err"); }
       } else {
         admBanDialog(user);
+      }
+    };
+  }
+
+  async function admDeleteDialog(user) {
+    const dlg = document.createElement("div");
+    dlg.className = "modal-back";
+    dlg.innerHTML = `
+      <div class="modal" style="max-width:440px">
+        <h3 style="margin:0 0 12px;font-size:16px;color:var(--err)">🗑 @${esc(user)} silinsin mi?</h3>
+        <div class="sub" style="font-size:12px;line-height:1.6;margin:0 0 12px">
+          <b style="color:var(--err)">Bu işlem geri alınamaz.</b><br>
+          Hesap, <b>tüm mesajları</b>, fotoğraf/ses/video dosyaları, botları ve açık oturumları kalıcı olarak silinir.<br>
+          DM sohbetleri tamamen silinir; grup ve kanallardan üyeliği çıkarılır.<br>
+          Kullanıcı adı ve e-posta <b>serbest kalır</b> — sanki hiç kayıt olmamış gibi.
+        </div>
+        <label class="sub" style="font-size:12px;display:block;margin:0 0 6px">Onaylamak için kullanıcı adını yaz: <b>@${esc(user)}</b></label>
+        <input id="delOnay" class="input" autocomplete="off" placeholder="${esc(user)}" style="width:100%;margin:0 0 14px">
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn ghost" id="delNo">Vazgeç</button>
+          <button class="btn danger" id="delOk" disabled>Kalıcı olarak sil</button>
+        </div>
+      </div>`;
+    document.body.appendChild(dlg);
+    const inp = dlg.querySelector("#delOnay");
+    const ok = dlg.querySelector("#delOk");
+    const kapat = () => dlg.remove();
+    dlg.querySelector("#delNo").onclick = kapat;
+    dlg.onclick = (ev) => { if (ev.target === dlg) kapat(); };
+    inp.oninput = () => { ok.disabled = inp.value.trim() !== user; };
+    inp.focus();
+    ok.onclick = async () => {
+      ok.disabled = true;
+      ok.textContent = "Siliniyor…";
+      try {
+        const r = await API.post("/api/admin/users/" + encodeURIComponent(user) + "/delete", { confirm: inp.value.trim() });
+        kapat();
+        UI.toast("@" + user + " silindi · " + (r.silinenMesaj || 0) + " mesaj, " + (r.silinenMedya || 0) + " medya", "ok");
+        loadAdmin();
+      } catch (e) {
+        ok.disabled = false;
+        ok.textContent = "Kalıcı olarak sil";
+        UI.toast(e.message, "err");
       }
     };
   }
