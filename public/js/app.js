@@ -51,6 +51,7 @@ const App = (() => {
     Composer.bind();
     Panels.bind();
     Panels.bindSearch();
+    if (Panels.bindChatSearch) Panels.bindChatSearch();
     Panels.bindMenu();
     Calls.bind();
 
