@@ -137,23 +137,54 @@ const Panels = (() => {
   }
 
   /* ================= ARAMA ================= */
+  /* İki iş yapar:
+     1) Yazdıkça SOHBET LİSTESİNİ süzer: "y" → Yiğit + Yasemin, "yi" → sadece Yiğit.
+        @ işareti gerekmez, büyük/küçük harf ve Türkçe karakter farkı önemsiz.
+     2) Aynı anda kişi araması yapar (henüz sohbeti olmayanları bulup sohbet açar). */
   function bindSearch() {
-    const inp = $("#searchInput"), box = $("#searchResults");
+    const inp = $("#searchInput"), box = $("#searchResults"), clear = $("#searchClear");
     if (!inp) return;
 
-    inp.oninput = UI.debounce(async () => {
+    function setQuery(v) {
+      App.S.query = v;
+      if (clear) clear.hidden = !v;
+      App.renderChats();
+    }
+
+    inp.oninput = () => {
       const q = inp.value.trim();
-      if (q.length < 2) { box.hidden = true; return; }
+      setQuery(q);
+      // sohbeti olmayan kişileri bulmak için sunucuya sor (en az 1 harf)
+      if (q.length < 1) { if (box) box.hidden = true; return; }
+      fetchUsers(q);
+    };
+
+    // Enter: ilk sonucu aç
+    inp.onkeydown = (e) => {
+      if (e.key === "Escape") { inp.value = ""; setQuery(""); if (box) box.hidden = true; }
+      if (e.key === "Enter") {
+        const first = box && !box.hidden ? box.querySelector(".sr-item") : null;
+        if (first) first.click();
+      }
+    };
+
+    if (clear) clear.onclick = () => { inp.value = ""; setQuery(""); if (box) box.hidden = true; inp.focus(); };
+
+    const fetchUsers = UI.debounce(async (q) => {
+      if (!box) return;
       try {
         const { users } = await API.search(q);
-        if (!users.length) { box.innerHTML = `<div class="sr-empty">Sonuç yok</div>`; box.hidden = false; return; }
-        box.innerHTML = users.map((u) => `<div class="sr-item" data-u="${esc(u.user)}">
-          <span class="av" style="width:28px;height:28px;font-size:11px;background:${UI.colorFor(u.user)}">${esc(UI.initials(u.nick))}</span>
+        // zaten sohbeti olanları ayıkla (onlar listede zaten süzülüyor)
+        const mevcut = new Set(Store.chats.map((c) => (c.others[0] || {}).user).filter(Boolean));
+        const yeni = (users || []).filter((u) => !mevcut.has(u.user));
+        if (!yeni.length) { box.hidden = true; return; }
+        box.innerHTML = '<div class="sr-head">Kişiler</div>' + yeni.map((u) => `<div class="sr-item" data-u="${esc(u.user)}">
+          <span class="av" style="--av:28px;width:28px;height:28px;font-size:11px;background:${UI.colorFor(u.user)}">${esc(UI.initials(u.nick))}</span>
           <div><div>${esc(u.nick)}</div><div class="sr-sub">@${esc(u.user)}</div></div></div>`).join("");
         box.hidden = false;
         box.querySelectorAll(".sr-item").forEach((it) => {
           it.onclick = async () => {
-            box.hidden = true; inp.value = "";
+            box.hidden = true; inp.value = ""; setQuery("");
             try {
               const { chat } = await API.openChat(it.dataset.u);
               await App.loadChats();
@@ -162,9 +193,9 @@ const Panels = (() => {
           };
         });
       } catch (e) { box.hidden = true; }
-    }, 350);
+    }, 300);
 
-    document.addEventListener("click", (e) => { if (!e.target.closest(".side-search")) box.hidden = true; });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".side-search") && box) box.hidden = true; });
 
     const cs = $("#btnChatSearch");
     if (cs) cs.onclick = () => {
