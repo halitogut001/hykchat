@@ -272,6 +272,7 @@ const RTC = (() => {
     const v = localStream.getVideoTracks()[0];
     if (!v) return false;
     v.enabled = !v.enabled;
+    emit("localvideo", { enabled: v.enabled });
     return !v.enabled;
   }
 
