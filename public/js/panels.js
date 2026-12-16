@@ -159,8 +159,14 @@ const Panels = (() => {
     return `<div class="sr-item" data-u="${esc(u.user)}">${av}
       <div><div>${esc(u.nick)}</div><div class="sr-sub">@${esc(u.user)}</div></div></div>`;
   }
+  /* Kişiye tıklandığında: o kişiyle ZATEN bir sohbet varsa onu açar,
+     yenisini oluşturmaz. Yoksa sunucudan ister (sunucu da mevcut olanı döndürür). */
   async function kisiAc(user) {
     try {
+      const mevcut = (Store.chats || []).find(
+        (c) => c.type === "dm" && (c.others || []).some((o) => o.user === user)
+      );
+      if (mevcut) { App.openChat(mevcut.id); return true; }
       const { chat } = await API.openChat(user);
       await App.loadChats();
       App.openChat(chat.id);
@@ -364,11 +370,7 @@ const Panels = (() => {
       box.querySelectorAll(".sr-item").forEach((it) => {
         it.onclick = async () => {
           $("#searchModal").hidden = true; nc.value = "";
-          try {
-            const { chat } = await API.openChat(it.dataset.u);
-            await App.loadChats();
-            App.openChat(chat.id);
-          } catch (e) { toast(e.message, "err"); }
+          await kisiAc(it.dataset.u);
         };
       });
     }, 350);
