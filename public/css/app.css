@@ -503,6 +503,9 @@ a:hover{text-decoration:underline}
   display:flex;align-items:center;justify-content:center;padding:18px;opacity:0;transition:opacity .18s;
 }
 .modal-back[hidden]{display:none}
+/* Kişi ara penceresi hidden kaldırılınca kesin görünür olsun */
+#personModal:not([hidden]){display:flex}
+#personModal.show{opacity:1}
 .modal-back.show{opacity:1}
 .modal{
   background:var(--panel);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow);
