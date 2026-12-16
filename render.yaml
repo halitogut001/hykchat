@@ -1,4 +1,5 @@
 # Render Blueprint — HYK mesajlaşma
+# NOT: plan free → disk TAKILAMAZ. Veri Supabase'de (DATABASE_URL) tutulur.
 services:
   - type: web
     name: hykchat
@@ -13,19 +14,19 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: DATA_DIR
-        value: /var/data
-      - key: SESSION_SECRET
-        generateValue: true
-      - key: BREVO_API_KEY
-        sync: false
-      - key: BREVO_SENDER
-        sync: false
-      - key: BREVO_SENDER_NAME
-        value: HYK
       - key: SHOW_RESET_CODE
         value: "0"
-    disk:
-      name: hyk-data
-      mountPath: /var/data
-      sizeGB: 1
+      - key: BREVO_SENDER_NAME
+        value: HYK
+      - key: BREVO_SENDER
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: media
