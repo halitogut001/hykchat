@@ -198,7 +198,14 @@ const Panels = (() => {
       document.addEventListener("click", (e) => { if (!e.target.closest(".side-search") && box) box.hidden = true; });
     }
 
-    /* ---- 2) "Kişi ara" ayrı penceresi (Grup/Kanal gibi kendi modalı) ---- */
+    /* ---- 2) "Kişi ara" ayrı penceresi (Grup/Kanal gibi kendi modalı) ----
+       Pencere gizliyken de bağlanır; her açılışta tekrar kurulur. */
+    kurKisiAra();
+  }
+
+  /* "Kişi ara" penceresini her açılışta yeniden bağla.
+     ÖNEMLİ: pencere HTML'de gizli geliyor; açılırken bağlama burada yapılır. */
+  function kurKisiAra() {
     const pm = $("#personModal"), pi = $("#personSearch"), pr = $("#personResults"), pc = $("#personModalClose");
     let tumKisiler = [];
     function kisiListesiCiz() {
@@ -238,7 +245,9 @@ const Panels = (() => {
     if (pm) pm.onclick = (e) => { if (e.target.id === "personModal") kapat(); };
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && pm && !pm.hidden) kapat(); });
     window.Panels_AcKisiAra = ac;   // menüden ve hızlı butondan çağrılır
+  }
 
+  function bindChatSearch() {
     /* ---- 3) Sohbet içi mesaj araması ---- */
     const cs = $("#btnChatSearch");
     if (cs) cs.onclick = () => {
@@ -272,7 +281,7 @@ const Panels = (() => {
       if (!b) return;
       mm.hidden = true;
       const a = b.dataset.menu;
-      if (a === "newchat") { if (window.Panels_AcKisiAra) Panels_AcKisiAra(); else { const m2 = $("#searchModal"); if (m2) { m2.hidden = false; const q2 = $("#newChatSearch"); if (q2) q2.focus(); } } }
+      if (a === "newchat") { if (typeof window.Panels_AcKisiAra === "function") window.Panels_AcKisiAra(); else { const m2 = $("#searchModal"); if (m2) { m2.hidden = false; const q2 = $("#newChatSearch"); if (q2) q2.focus(); } } }
       else if (a === "profile") location.href = "/profile.html";
       else if (a === "settings") location.href = "/settings.html";
       else if (a === "starred") showStarred();
@@ -324,7 +333,7 @@ const Panels = (() => {
 
     const bp = $("#btnProfile"); if (bp) bp.onclick = () => location.href = "/profile.html";
     const bs = $("#btnSettings"); if (bs) bs.onclick = () => location.href = "/settings.html";
-    const openNew = () => { if (window.Panels_AcKisiAra) return Panels_AcKisiAra(); const m = $("#searchModal"); if (!m) return; m.hidden = false; const q = $("#newChatSearch"); if (q) q.focus(); };
+    const openNew = () => { if (typeof window.Panels_AcKisiAra === "function") return window.Panels_AcKisiAra(); const m = $("#searchModal"); if (!m) return; m.hidden = false; const q = $("#newChatSearch"); if (q) q.focus(); };
     const n1 = $("#btnNewChat"); if (n1) n1.onclick = openNew;
     const n2 = $("#btnNewChat2"); if (n2) n2.onclick = openNew;
     const n4 = $("#btnNewChat4"); if (n4) n4.onclick = openNew;
@@ -336,7 +345,7 @@ const Panels = (() => {
     const g3 = $("#btnJoinCode"); if (g3) g3.onclick = () => { $("#searchModal").hidden = true; joinDlg(); };
 
     // ---- sol alt hızlı kısayollar ----
-    const qp = $("#btnQuickPerson"); if (qp) qp.onclick = () => (window.Panels_AcKisiAra ? Panels_AcKisiAra() : openNew());
+    const qp = $("#btnQuickPerson"); if (qp) qp.onclick = () => { if (typeof window.Panels_AcKisiAra === "function") window.Panels_AcKisiAra(); else openNew(); };
     const qg = $("#btnQuickGroup"); if (qg) qg.onclick = () => newGroupDlg("group");
     const qc = $("#btnQuickChannel"); if (qc) qc.onclick = () => newGroupDlg("channel");
 
@@ -1100,5 +1109,5 @@ const Panels = (() => {
     });
   }
 
-  return { bind, bindSearch, bindMenu, openInfo, showStarred, toggle, logout, devicesDlg, inviteDlg, galleryDlg, exportDlg, summaryDlg, privacyDlg, toggleSelectMode, showFavList };
+  return { bind, bindSearch, bindChatSearch, bindMenu, openInfo, showStarred, toggle, logout, devicesDlg, inviteDlg, galleryDlg, exportDlg, summaryDlg, privacyDlg, toggleSelectMode, showFavList };
 })();
