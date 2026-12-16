@@ -204,54 +204,62 @@ const Panels = (() => {
       document.addEventListener("click", (e) => { if (!e.target.closest(".side-search") && box) box.hidden = true; });
     }
 
-    /* ---- 2) "Kişi ara" ayrı penceresi (Grup/Kanal gibi kendi modalı) ----
-       Pencere gizliyken de bağlanır; her açılışta tekrar kurulur. */
-    kurKisiAra();
   }
 
-  /* "Kişi ara" penceresini her açılışta yeniden bağla.
-     ÖNEMLİ: pencere HTML'de gizli geliyor; açılırken bağlama burada yapılır. */
-  function kurKisiAra() {
-    const pm = $("#personModal"), pi = $("#personSearch"), pr = $("#personResults"), pc = $("#personModalClose");
-    let tumKisiler = [];
-    function kisiListesiCiz() {
-      if (!pr) return;
-      const q = pi ? pi.value.trim() : "";
-      const liste = tumKisiler.filter((u) => eslesir(u, q));
-      if (!liste.length) {
-        pr.innerHTML = `<div class="sr-empty">${q ? "Kişi bulunamadı" : "Henüz kişi yok"}</div>`;
-        return;
-      }
-      pr.innerHTML = liste.map(kisiSatiri).join("");
-      pr.querySelectorAll(".sr-item").forEach((it) => {
+  /* "Kişi ara" penceresi. HTML'de duran #personModal kullanılır.
+     Görünürlük doğrudan hidden özniteliğiyle yönetilir (modal() gibi body'ye eklemez). */
+  function kisiAraAc() {
+    const pm = document.getElementById("personModal");
+    if (!pm) { toast("Kişi ara penceresi bulunamadı", "err"); return; }
+
+    const inp = document.getElementById("personSearch");
+    const list = document.getElementById("personResults");
+    const kapatBtn = document.getElementById("personModalClose");
+    let kisiler = [];
+
+    function ciz() {
+      const q = inp ? inp.value.trim() : "";
+      const l = kisiler.filter((u) => eslesir(u, q));
+      if (!list) return;
+      if (!l.length) { list.innerHTML = '<div class="sr-empty">' + (q ? "Kişi bulunamadı" : "Henüz kişi yok") + "</div>"; return; }
+      list.innerHTML = l.map(kisiSatiri).join("");
+      list.querySelectorAll(".sr-item").forEach((it) => {
         it.onclick = async () => { if (await kisiAc(it.dataset.u)) kapat(); };
       });
     }
-    async function yukleKisiler() {
-      if (!pr) return;
-      pr.innerHTML = `<div class="sr-empty">Yükleniyor…</div>`;
+    function kapat() { pm.hidden = true; pm.classList.remove("show"); }
+
+    pm.hidden = false;
+    pm.classList.add("show");
+    if (kapatBtn) kapatBtn.onclick = kapat;
+    pm.onclick = (e) => { if (e.target === pm) kapat(); };
+    document.addEventListener("keydown", function escKisi(e) {
+      if (e.key === "Escape" && !pm.hidden) { kapat(); document.removeEventListener("keydown", escKisi); }
+    });
+    if (inp) {
+      inp.value = "";
+      inp.oninput = ciz;
+      inp.onkeydown = (e) => { if (e.key === "Enter") { const f = list && list.querySelector(".sr-item"); if (f) f.click(); } };
+      inp.focus();
+    }
+    if (list) list.innerHTML = '<div class="sr-empty">Yükleniyor…</div>';
+
+    (async () => {
       try {
-        const { users } = await API.search("");   // boş sorgu → herkes
-        tumKisiler = (users || []).filter((u) => u.user !== Store.me.user);
+        const r = await API.search("");
+        kisiler = (r.users || []).filter((u) => u.user !== Store.me.user);
       } catch (e) {
-        // sunucu boş sorguyu reddederse sohbetlerdeki kişilere düş
-        tumKisiler = Store.chats.map((c) => c.others[0]).filter(Boolean);
+        kisiler = Store.chats.map((c) => c.others[0]).filter(Boolean);
       }
-      kisiListesiCiz();
-    }
-    function ac() {
-      if (!pm) return;
-      pm.hidden = false;
-      if (pi) { pi.value = ""; pi.focus(); }
-      yukleKisiler();
-    }
-    function kapat() { if (pm) pm.hidden = true; if (pi) pi.value = ""; }
-    if (pi) pi.oninput = () => kisiListesiCiz();
-    if (pc) pc.onclick = kapat;
-    if (pm) pm.onclick = (e) => { if (e.target.id === "personModal") kapat(); };
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && pm && !pm.hidden) kapat(); });
-    window.Panels_AcKisiAra = ac;   // menüden ve hızlı butondan çağrılır
+      const varOlan = new Set(kisiler.map((u) => u.user));
+      Store.chats.map((c) => c.others[0]).filter(Boolean).forEach((u) => {
+        if (u.user && !varOlan.has(u.user)) { kisiler.push(u); varOlan.add(u.user); }
+      });
+      ciz();
+    })();
   }
+  window.Panels_AcKisiAra = kisiAraAc;
+
 
   function bindChatSearch() {
     /* ---- 3) Sohbet içi mesaj araması ---- */
