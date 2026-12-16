@@ -351,6 +351,7 @@ const Panels = (() => {
     const g3 = $("#btnJoinCode"); if (g3) g3.onclick = () => { $("#searchModal").hidden = true; joinDlg(); };
 
     // ---- sol alt hızlı kısayollar ----
+    const qn = $("#btnQuickNew"); if (qn) qn.onclick = () => { if (typeof window.Panels_AcKisiAra === "function") window.Panels_AcKisiAra(); else openNew(); };
     const qp = $("#btnQuickPerson"); if (qp) qp.onclick = () => { if (typeof window.Panels_AcKisiAra === "function") window.Panels_AcKisiAra(); else openNew(); };
     const qg = $("#btnQuickGroup"); if (qg) qg.onclick = () => newGroupDlg("group");
     const qc = $("#btnQuickChannel"); if (qc) qc.onclick = () => newGroupDlg("channel");
