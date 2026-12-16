@@ -1,19 +1,56 @@
 /* public/js/calls.js — arama arayüzü (WebRTC)
-   DÜZELTMELER (10 Aralık 2026):
-   - ontrack stream'i geldiğinde video görünmüyorsa display düzeltilir (sesli aramada ekran paylaşımı)
-   - ekran paylaşımı: paylaşım bitince temizlenir, düğme durumu güncellenir
-   - bağlantı kurulamazsa gerçek sebep gösterilir (TURN yok / ağ engeli) + teşhis satırı
-   - otomatik oynatma engeline takılırsa tekrar denenir */
+   DÜZELTMELER:
+   10 Aralık 2026 — ontrack stream düzeltmesi, ekran paylaşımı, TURN yapılandırması
+   16 Aralık 2026 — "bazen onunki görünüyor benimki görünmüyor" hatası:
+     - yerel görüntü KENDİ track'inden ayrıca bağlanır (localStream null olsa da video görünür)
+     - video görünürlüğü track'in canlılığına bağlandı (kamera kapalıyken siyah kutu kalmaz)
+     - iki taraf da iki videoyu görür: kendi küçük pencerede, karşı taraf büyük */
 const Calls = (() => {
   const { $, toast } = UI;
   let timer = null, start = 0;
-  let lastRemoteStream = null;
+  let localAttached = false;
 
-  function showVideoIfNeeded(kind) {
-    const rv = $("#remoteVideo");
+  /* ---- yerel videoyu kendi stream'ine bağla (idempotent) ---- */
+  function attachLocal() {
     const lv = $("#localVideo");
-    if (rv && kind === "video" && rv.style.display === "none") rv.style.display = "block";
-    if (lv && kind === "video" && lv.style.display === "none") lv.style.display = "";
+    if (!lv) return;
+    const s = RTC.localStream();
+    if (!s) { lv.style.display = "none"; return; }
+    const hasVideo = s.getVideoTracks().some((t) => t.readyState === "live");
+    if (lv.srcObject !== s) lv.srcObject = s;
+    if (hasVideo) {
+      lv.style.display = "";
+      lv.play().catch(() => {});
+    } else {
+      lv.style.display = "none";
+    }
+    localAttached = true;
+  }
+
+  /* ---- uzak videoyu bağla ---- */
+  function attachRemote(stream, kind) {
+    const rv = $("#remoteVideo");
+    if (!rv || !stream) return;
+    if (rv.srcObject !== stream) rv.srcObject = stream;
+
+    const vids = stream.getVideoTracks();
+    const auds = stream.getAudioTracks();
+    if (vids.length || kind === "video") {
+      rv.style.display = "block";
+      rv.classList.remove("off");
+      const av = $("#callAvatar"); if (av) av.style.display = "none";
+    } else {
+      rv.classList.add("off");
+    }
+    if (auds.length) rv.muted = false;
+
+    rv.play().catch((err) => {
+      if (err.name === "NotAllowedError") {
+        rv.muted = true;
+        rv.play().catch(() => {});
+        toast("Tarayıcı otomatik oynatmayı engelledi — ekrana bir kez dokun", "err");
+      }
+    });
   }
 
   function bind() {
@@ -25,62 +62,25 @@ const Calls = (() => {
     RTC.on("connected", () => {
       const s = $("#callStatus"); if (s) s.textContent = "Bağlandı";
       const inc = $("#callIncoming"); if (inc) inc.hidden = true;
+      attachLocal();          // kendi görüntümüz
       startTimer();
     });
 
-    /* ---- UZAK GÖRÜNTÜ: ana düzeltme ---- */
     RTC.on("stream", ({ stream, kind }) => {
-      if (!stream) return;
-      lastRemoteStream = stream;
-      const rv = $("#remoteVideo");
-      if (!rv) return;
-
-      // stream kimliği değiştiyse yeniden bağla
-      if (rv.srcObject !== stream) rv.srcObject = stream;
-      // video track'i varsa görünür yap (sesli aramada ekran paylaşımı dahil)
-      if (kind === "video" || stream.getVideoTracks().length) {
-        rv.style.display = "block";
-        const av = $("#callAvatar"); if (av) av.style.display = "none";
-      }
-      // ses track'i varsa sesi aç (iOS/Safari için playsinline + muted=false)
-      const hasAudio = stream.getAudioTracks().length > 0;
-      if (hasAudio) rv.muted = false;
-
-      const tryPlay = () => rv.play().catch((err) => {
-        console.warn("[call] video oynatılamadı:", err.name);
-        // autoplay engeli: sessize alıp tekrar dene, kullanıcıya söyle
-        if (err.name === "NotAllowedError") {
-          rv.muted = true;
-          rv.play().catch(() => {});
-          toast("Tarayıcı otomatik oynatmayı engelledi — ekrana bir kez dokun", "err");
-        }
-      });
-      tryPlay();
-
-      // track bittiğinde (karşı taraf ekran paylaşımını durdurdu)
-      stream.getVideoTracks().forEach((t) => {
-        t.onended = () => {
-          const vids = stream.getVideoTracks().filter((x) => x.readyState === "live");
-          if (!vids.length) {
-            rv.style.display = "none";
-            const av = $("#callAvatar"); if (av) av.style.display = "";
-          }
-        };
-      });
+      attachRemote(stream, kind);
+      attachLocal();          // karşı taraf görüntü aldığında kendi penceremizi de tazele
     });
+
+    /* kamera aç/kapat → yerel pencere görünürlüğünü güncelle */
+    RTC.on("localvideo", () => attachLocal());
 
     RTC.on("state", ({ state, ice }) => {
       const s = $("#callStatus");
       if (!s) return;
-      if (state === "failed") {
-        s.textContent = "Bağlantı kurulamadı — ağ engelliyor olabilir";
-      } else if (state === "connected") {
-        s.textContent = "Bağlandı";
-      } else if (state === "connecting" && ice === "checking") {
-        s.textContent = "Bağlanıyor…";
-      } else if (ice === "checking") {
-        s.textContent = "Ağ yolu aranıyor…";
-      }
+      if (state === "failed") s.textContent = "Bağlantı kurulamadı — ağ engelliyor olabilir";
+      else if (state === "connected") s.textContent = "Bağlandı";
+      else if (state === "connecting" && ice === "checking") s.textContent = "Bağlanıyor…";
+      else if (ice === "checking") s.textContent = "Ağ yolu aranıyor…";
     });
 
     RTC.on("screenstart", () => {
@@ -90,6 +90,7 @@ const Calls = (() => {
     RTC.on("screenend", () => {
       const b = $("#callScreen");
       if (b) { b.classList.remove("active"); b.textContent = "🖥"; b.title = "Ekran paylaş"; }
+      attachLocal();
     });
 
     RTC.on("ended", (c) => {
@@ -115,10 +116,25 @@ const Calls = (() => {
     const e5 = $("#callCam"); if (e5) e5.onclick = (ev) => {
       const off = RTC.toggleCam();
       ev.currentTarget.classList.toggle("off", off);
+      // kamera kapandıysa kendi penceremizi gizle, açıldıysa göster
+      const lv = $("#localVideo");
+      if (lv) {
+        if (off) lv.style.display = "none";
+        else attachLocal();
+      }
     };
     const e6 = $("#callScreen"); if (e6) e6.onclick = () => {
       RTC.shareScreen().catch((err) => toast(err.message, "err"));
     };
+
+    // kullanıcı sekmeye döndüğünde videoları yeniden oynat (tarayıcı duraklatmış olabilir)
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      const ov = $("#callOverlay");
+      if (!ov || ov.hidden) return;
+      const rv = $("#remoteVideo"); if (rv && rv.srcObject) rv.play().catch(() => {});
+      const lv = $("#localVideo"); if (lv && lv.srcObject) lv.play().catch(() => {});
+    });
   }
 
   async function startCall(video) {
@@ -129,6 +145,7 @@ const Calls = (() => {
     showUI({ peer: peer.user, nick: peer.nick, media: video ? "video" : "audio", incoming: false }, false);
     try {
       await RTC.startCall(peer.user, video);
+      attachLocal();          // kendi görüntümüz hemen görünsün
       const s = $("#callStatus"); if (s) s.textContent = "Aranıyor…";
     } catch (e) {
       toast(e.message, "err");
@@ -150,17 +167,15 @@ const Calls = (() => {
       : "Aranıyor…";
     $("#callIncoming").hidden = !incoming;
     $("#callTimer").textContent = "";
-    $("#localVideo").style.display = c.media === "video" ? "" : "none";
-    $("#remoteVideo").style.display = c.media === "video" ? "" : "none";
-    lastRemoteStream = null;
 
-    const local = RTC.localStream();
-    if (local) {
-      const lv = $("#localVideo");
-      lv.srcObject = local;
-      lv.play().catch(() => {});
-    }
-    // ekran paylaşım düğmesini sıfırla
+    const rv = $("#remoteVideo");
+    const lv = $("#localVideo");
+    if (rv) { rv.srcObject = null; rv.classList.add("off"); rv.style.display = c.media === "video" ? "block" : "none"; }
+    if (lv) { lv.srcObject = null; lv.style.display = c.media === "video" ? "" : "none"; }
+
+    // görüntülü aramada kendi kameramızı hemen göster
+    if (c.media === "video") attachLocal();
+
     const sb = $("#callScreen");
     if (sb) { sb.classList.remove("active"); sb.textContent = "🖥"; sb.title = "Ekran paylaş"; }
   }
@@ -179,10 +194,10 @@ const Calls = (() => {
     clearInterval(timer);
     const ov = $("#callOverlay");
     if (ov) ov.hidden = true;
-    const rv = $("#remoteVideo"); if (rv) { rv.srcObject = null; rv.style.display = ""; }
+    const rv = $("#remoteVideo"); if (rv) { rv.srcObject = null; rv.classList.remove("off"); rv.style.display = ""; }
     const lv = $("#localVideo"); if (lv) { lv.srcObject = null; lv.style.display = ""; }
     const av = $("#callAvatar"); if (av) av.style.display = "";
-    lastRemoteStream = null;
+    localAttached = false;
   }
 
   function onSignal(payload) {
@@ -203,5 +218,5 @@ const Calls = (() => {
     try { RTC.handleSignal(payload); } catch (e) {}
   }
 
-  return { bind, startCall, onSignal, hideUI };
+  return { bind, startCall, onSignal, hideUI, attachLocal };
 })();
