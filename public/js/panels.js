@@ -137,66 +137,110 @@ const Panels = (() => {
   }
 
   /* ================= ARAMA ================= */
-  /* İki iş yapar:
-     1) Yazdıkça SOHBET LİSTESİNİ süzer: "y" → Yiğit + Yasemin, "yi" → sadece Yiğit.
-        @ işareti gerekmez, büyük/küçük harf ve Türkçe karakter farkı önemsiz.
-     2) Aynı anda kişi araması yapar (henüz sohbeti olmayanları bulup sohbet açar). */
-  function bindSearch() {
-    const inp = $("#searchInput"), box = $("#searchResults"), clear = $("#searchClear");
-    if (!inp) return;
+  /* Arama mantığı (tek yerde):
+     - @ gerekmez, tek harf yeter
+     - büyük/küçük harf ve Türkçe karakter farkı önemsiz (norm)
+     - eşleşme: nick, kullanıcı adı veya ikisinin birleşimi */
+  function norm(x) {
+    return String(x || "").toLocaleLowerCase("tr")
+      .replace(/ı/g, "i").replace(/İ/g, "i")
+      .replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ü/g, "u")
+      .replace(/ö/g, "o").replace(/ç/g, "c").replace(/â/g, "a")
+      .replace(/^@+/, "").trim();
+  }
+  function eslesir(u, q) {
+    const nq = norm(q);
+    if (!nq) return true;
+    return norm(u.nick).includes(nq) || norm(u.user).includes(nq) ||
+           norm(u.nick + " " + u.user).includes(nq);
+  }
+  function kisiSatiri(u) {
+    const av = `<span class="av" style="--av:32px;width:32px;height:32px;font-size:12px;background:${UI.colorFor(u.user)}">${esc(UI.initials(u.nick))}</span>`;
+    return `<div class="sr-item" data-u="${esc(u.user)}">${av}
+      <div><div>${esc(u.nick)}</div><div class="sr-sub">@${esc(u.user)}</div></div></div>`;
+  }
+  async function kisiAc(user) {
+    try {
+      const { chat } = await API.openChat(user);
+      await App.loadChats();
+      App.openChat(chat.id);
+      return true;
+    } catch (e) { toast(e.message, "err"); return false; }
+  }
 
-    function setQuery(v) {
-      App.S.query = v;
-      if (clear) clear.hidden = !v;
-      App.renderChats();
+  function bindSearch() {
+    /* ---- 1) Sol üstteki kutu: YALNIZ kişileri süzer (sohbet listesine dokunmaz) ---- */
+    const inp = $("#searchInput"), box = $("#searchResults"), clear = $("#searchClear");
+    if (inp) {
+      const ciz = UI.debounce(async () => {
+        const q = inp.value.trim();
+        if (clear) clear.hidden = !q;
+        if (!box) return;
+        if (!q) { box.hidden = true; return; }
+        try {
+          const { users } = await API.search(q);
+          // kendini ve zaten sohbeti olanları listede tekrar gösterme
+          const mevcut = new Set(Store.chats.map((c) => (c.others[0] || {}).user).filter(Boolean));
+          const liste = (users || []).filter((u) => u.user !== Store.me.user && !mevcut.has(u.user) && eslesir(u, q));
+          if (!liste.length) { box.innerHTML = `<div class="sr-empty">Kişi bulunamadı</div>`; box.hidden = false; return; }
+          box.innerHTML = '<div class="sr-head">Kişiler</div>' + liste.map(kisiSatiri).join("");
+          box.hidden = false;
+          box.querySelectorAll(".sr-item").forEach((it) => {
+            it.onclick = async () => { if (await kisiAc(it.dataset.u)) { box.hidden = true; inp.value = ""; if (clear) clear.hidden = true; } };
+          });
+        } catch (e) { box.hidden = true; }
+      }, 250);
+      inp.oninput = ciz;
+      inp.onkeydown = (e) => {
+        if (e.key === "Escape") { inp.value = ""; if (clear) clear.hidden = true; if (box) box.hidden = true; }
+        if (e.key === "Enter") { const f = box && !box.hidden ? box.querySelector(".sr-item") : null; if (f) f.click(); }
+      };
+      if (clear) clear.onclick = () => { inp.value = ""; clear.hidden = true; if (box) box.hidden = true; inp.focus(); };
+      document.addEventListener("click", (e) => { if (!e.target.closest(".side-search") && box) box.hidden = true; });
     }
 
-    inp.oninput = () => {
-      const q = inp.value.trim();
-      setQuery(q);
-      // sohbeti olmayan kişileri bulmak için sunucuya sor (en az 1 harf)
-      if (q.length < 1) { if (box) box.hidden = true; return; }
-      fetchUsers(q);
-    };
-
-    // Enter: ilk sonucu aç
-    inp.onkeydown = (e) => {
-      if (e.key === "Escape") { inp.value = ""; setQuery(""); if (box) box.hidden = true; }
-      if (e.key === "Enter") {
-        const first = box && !box.hidden ? box.querySelector(".sr-item") : null;
-        if (first) first.click();
+    /* ---- 2) "Kişi ara" ayrı penceresi (Grup/Kanal gibi kendi modalı) ---- */
+    const pm = $("#personModal"), pi = $("#personSearch"), pr = $("#personResults"), pc = $("#personModalClose");
+    let tumKisiler = [];
+    function kisiListesiCiz() {
+      if (!pr) return;
+      const q = pi ? pi.value.trim() : "";
+      const liste = tumKisiler.filter((u) => eslesir(u, q));
+      if (!liste.length) {
+        pr.innerHTML = `<div class="sr-empty">${q ? "Kişi bulunamadı" : "Henüz kişi yok"}</div>`;
+        return;
       }
-    };
-
-    if (clear) clear.onclick = () => { inp.value = ""; setQuery(""); if (box) box.hidden = true; inp.focus(); };
-
-    const fetchUsers = UI.debounce(async (q) => {
-      if (!box) return;
+      pr.innerHTML = liste.map(kisiSatiri).join("");
+      pr.querySelectorAll(".sr-item").forEach((it) => {
+        it.onclick = async () => { if (await kisiAc(it.dataset.u)) kapat(); };
+      });
+    }
+    async function yukleKisiler() {
+      if (!pr) return;
+      pr.innerHTML = `<div class="sr-empty">Yükleniyor…</div>`;
       try {
-        const { users } = await API.search(q);
-        // zaten sohbeti olanları ayıkla (onlar listede zaten süzülüyor)
-        const mevcut = new Set(Store.chats.map((c) => (c.others[0] || {}).user).filter(Boolean));
-        const yeni = (users || []).filter((u) => !mevcut.has(u.user));
-        if (!yeni.length) { box.hidden = true; return; }
-        box.innerHTML = '<div class="sr-head">Kişiler</div>' + yeni.map((u) => `<div class="sr-item" data-u="${esc(u.user)}">
-          <span class="av" style="--av:28px;width:28px;height:28px;font-size:11px;background:${UI.colorFor(u.user)}">${esc(UI.initials(u.nick))}</span>
-          <div><div>${esc(u.nick)}</div><div class="sr-sub">@${esc(u.user)}</div></div></div>`).join("");
-        box.hidden = false;
-        box.querySelectorAll(".sr-item").forEach((it) => {
-          it.onclick = async () => {
-            box.hidden = true; inp.value = ""; setQuery("");
-            try {
-              const { chat } = await API.openChat(it.dataset.u);
-              await App.loadChats();
-              App.openChat(chat.id);
-            } catch (e) { toast(e.message, "err"); }
-          };
-        });
-      } catch (e) { box.hidden = true; }
-    }, 300);
+        const { users } = await API.search("");   // boş sorgu → herkes
+        tumKisiler = (users || []).filter((u) => u.user !== Store.me.user);
+      } catch (e) {
+        // sunucu boş sorguyu reddederse sohbetlerdeki kişilere düş
+        tumKisiler = Store.chats.map((c) => c.others[0]).filter(Boolean);
+      }
+      kisiListesiCiz();
+    }
+    function ac() {
+      if (!pm) return;
+      pm.hidden = false;
+      if (pi) { pi.value = ""; pi.focus(); }
+      yukleKisiler();
+    }
+    function kapat() { if (pm) pm.hidden = true; if (pi) pi.value = ""; }
+    if (pi) pi.oninput = () => kisiListesiCiz();
+    if (pc) pc.onclick = kapat;
+    if (pm) pm.onclick = (e) => { if (e.target.id === "personModal") kapat(); };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && pm && !pm.hidden) kapat(); });
+    window.Panels_AcKisiAra = ac;   // menüden ve hızlı butondan çağrılır
 
-    document.addEventListener("click", (e) => { if (!e.target.closest(".side-search") && box) box.hidden = true; });
-
+    /* ---- 3) Sohbet içi mesaj araması ---- */
     const cs = $("#btnChatSearch");
     if (cs) cs.onclick = () => {
       const bar = $("#chatSearchBar");
@@ -229,7 +273,7 @@ const Panels = (() => {
       if (!b) return;
       mm.hidden = true;
       const a = b.dataset.menu;
-      if (a === "newchat") { const m2 = $("#searchModal"); if (m2) { m2.hidden = false; const q2 = $("#newChatSearch"); if (q2) q2.focus(); } }
+      if (a === "newchat") { if (window.Panels_AcKisiAra) Panels_AcKisiAra(); else { const m2 = $("#searchModal"); if (m2) { m2.hidden = false; const q2 = $("#newChatSearch"); if (q2) q2.focus(); } } }
       else if (a === "profile") location.href = "/profile.html";
       else if (a === "settings") location.href = "/settings.html";
       else if (a === "starred") showStarred();
@@ -281,7 +325,7 @@ const Panels = (() => {
 
     const bp = $("#btnProfile"); if (bp) bp.onclick = () => location.href = "/profile.html";
     const bs = $("#btnSettings"); if (bs) bs.onclick = () => location.href = "/settings.html";
-    const openNew = () => { const m = $("#searchModal"); if (!m) return; m.hidden = false; const q = $("#newChatSearch"); if (q) q.focus(); };
+    const openNew = () => { if (window.Panels_AcKisiAra) return Panels_AcKisiAra(); const m = $("#searchModal"); if (!m) return; m.hidden = false; const q = $("#newChatSearch"); if (q) q.focus(); };
     const n1 = $("#btnNewChat"); if (n1) n1.onclick = openNew;
     const n2 = $("#btnNewChat2"); if (n2) n2.onclick = openNew;
     const n4 = $("#btnNewChat4"); if (n4) n4.onclick = openNew;
@@ -293,7 +337,7 @@ const Panels = (() => {
     const g3 = $("#btnJoinCode"); if (g3) g3.onclick = () => { $("#searchModal").hidden = true; joinDlg(); };
 
     // ---- sol alt hızlı kısayollar ----
-    const qp = $("#btnQuickPerson"); if (qp) qp.onclick = openNew;
+    const qp = $("#btnQuickPerson"); if (qp) qp.onclick = () => (window.Panels_AcKisiAra ? Panels_AcKisiAra() : openNew());
     const qg = $("#btnQuickGroup"); if (qg) qg.onclick = () => newGroupDlg("group");
     const qc = $("#btnQuickChannel"); if (qc) qc.onclick = () => newGroupDlg("channel");
 
@@ -301,9 +345,9 @@ const Panels = (() => {
     if (nc) nc.oninput = UI.debounce(async () => {
       const q = nc.value.trim();
       const box = $("#newChatResults");
-      if (q.length < 2) { box.innerHTML = ""; return; }
+      if (!q) { box.innerHTML = ""; return; }
       const { users } = await API.search(q);
-      const list = users.filter((u) => u.user !== Store.me.user);
+      const list = (users || []).filter((u) => u.user !== Store.me.user && eslesir(u, q));
       box.innerHTML = list.length
         ? list.map((u) => `<div class="sr-item" data-u="${esc(u.user)}">
             <span class="av" style="width:30px;height:30px;font-size:12px;background:${UI.colorFor(u.user)}">${esc(UI.initials(u.nick))}</span>
