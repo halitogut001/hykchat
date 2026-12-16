@@ -25,16 +25,26 @@ const UI = (() => {
   }
 
   /* ---- avatar ---- */
+  /* Avatar: fotoğraf ne kadar büyük olursa olsun kutu s px'te kalır.
+     Boyut CSS değişkeniyle (--av) verilir; CSS'te inline-size + contain ile
+     kilitlenir, böylece resim kutuyu asla büyütemez. */
   function avatar(user, size) {
-    const s = size || 40;
+    const s = Number(size) || 40;
     const n = el("div", "av");
+    n.style.setProperty("--av", s + "px");
     n.style.width = n.style.height = s + "px";
+    n.style.minWidth = n.style.maxWidth = s + "px";
+    n.style.minHeight = n.style.maxHeight = s + "px";
     n.style.fontSize = Math.round(s * 0.36) + "px";
     n.style.background = colorFor(user.user || user.nick || "?");
     if (user.avatar) {
       const img = el("img");
       img.src = user.avatar;
       img.alt = "";
+      // resim yüklenince boyutu sabit kalır (bozuk/çok büyük görselde de)
+      img.style.width = img.style.height = "100%";
+      img.style.objectFit = "cover";
+      img.style.display = "block";
       n.appendChild(img);
     } else {
       n.textContent = initials(user.nick || user.user);
