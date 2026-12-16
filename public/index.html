@@ -50,7 +50,7 @@
     </div>
 
     <div class="side-quick">
-      <button class="quick-btn" id="btnQuickPerson" title="Kişi ekle">👤<span>Kişi ekle</span></button>
+      <button class="quick-btn" id="btnQuickPerson" title="Kişi ara">🔎<span>Kişi ara</span></button>
       <button class="quick-btn" id="btnQuickGroup" title="Grup oluştur">👥<span>Grup</span></button>
       <button class="quick-btn" id="btnQuickChannel" title="Kanal oluştur">📢<span>Kanal</span></button>
     </div>
@@ -244,6 +244,20 @@
 <input type="file" id="fileAny" hidden>
 
 <!-- ======================= ARAMA MODAL ======================= -->
+<!-- ======================= KİŞİ ARA (ayrı pencere) ======================= -->
+<div class="modal-back" id="personModal" hidden>
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3>Kişi ara</h3>
+      <button class="icon-btn" id="personModalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <input class="inp" id="personSearch" placeholder="Yaz, kişiler süzülsün… (@ gerekmez)" autocomplete="off" spellcheck="false">
+      <div class="search-list" id="personResults"></div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-back" id="searchModal" hidden>
   <div class="modal wide">
     <div class="modal-head">
