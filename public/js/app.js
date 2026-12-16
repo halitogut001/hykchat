@@ -47,13 +47,20 @@ const App = (() => {
     renderMe();
     // ——— bağlayıcılar ———
     // Not: sohbet listesi satırlarının tıklaması renderChats() içinde kurulur.
-    bindCopyGuard();
-    Composer.bind();
-    Panels.bind();
-    Panels.bindSearch();
-    if (Panels.bindChatSearch) Panels.bindChatSearch();
-    Panels.bindMenu();
-    Calls.bind();
+    /* Her bağlamayı ayrı dene: biri hata verse bile diğerleri çalışsın.
+       Önceden tek bir hata bütün tuşları sessizce ölü bırakıyordu. */
+    const bagla = (ad, fn) => {
+      try { fn(); }
+      catch (e) { console.error("[HYK] bağlama hatası:", ad, e); if (window.UI && UI.toast) UI.toast(ad + " bağlanamadı: " + e.message, "err"); }
+    };
+    bagla("Panels.bindSearch", () => Panels.bindSearch());
+    bagla("Panels.bindChatSearch", () => { if (Panels.bindChatSearch) Panels.bindChatSearch(); });
+    bagla("Panels.bindMenu", () => Panels.bindMenu());
+    bagla("bindCopyGuard", () => bindCopyGuard());
+    bagla("Composer.bind", () => Composer.bind());
+    bagla("Panels.bind", () => Panels.bind());
+    bagla("Calls.bind", () => Calls.bind());
+    console.log("[HYK] bağlamalar tamam — Kişi ara hazır:", typeof window.Panels_AcKisiAra === "function");
 
     Live.on("message", onMessage);
     Live.on("message:update", onUpdate);
