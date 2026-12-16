@@ -3,7 +3,7 @@ const App = (() => {
   const { $, el, esc, toast, modal, confirm, prompt, copy } = UI;
 
   const S = {
-    query: "", // arama kutusundaki metin (sohbet listesini süzer)
+    personQuery: "", // "Kişi ara" penceresindeki metin (yalnız kişi listesini süzer)
     active: null,
     replyTo: null,
     editing: null,
@@ -128,17 +128,8 @@ const App = (() => {
     else if (S.listTab === "archived") list = list.filter((c) => c.archived);
     else list = list.filter((c) => !c.archived);
 
-    // --- metin süzgeci: "y" yazınca Yiğit + Yasemin, "yi" yazınca sadece Yiğit ---
-    const q = norm(S.query || "");
-    if (q) {
-      list = list.filter((c) => {
-        const parcalar = [c.name, ...(c.others || []).map((o) => o.nick), ...(c.others || []).map((o) => o.user)];
-        return parcalar.some((x) => norm(x).includes(q));
-      });
-    }
-
     if (!list.length) {
-      const msg = q ? `"${(window.UI && UI.esc ? UI.esc(S.query) : S.query)}" için sonuç yok` : S.listTab === "archived" ? "Arşiv boş" : S.listTab === "unread" ? "Okunmamış yok" : "Henüz sohbet yok";
+      const msg = S.listTab === "archived" ? "Arşiv boş" : S.listTab === "unread" ? "Okunmamış yok" : "Henüz sohbet yok";
       box.innerHTML = `<div class="sr-empty">${msg}</div>`;
       return;
     }
