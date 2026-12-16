@@ -536,11 +536,16 @@ $("btnRegister").addEventListener("click", async () => {
   const btn = $("btnRegister");
   btn.disabled = true;
   try {
-    const d = await api("/api/register", { body: { nick, user, mail, pass } });
-    localStorage.setItem(KEY_TOKEN, d.token);
-    localStorage.setItem(KEY_PROFILE, JSON.stringify(d.user));
-    toast("Hoş geldin, " + d.user.nick + "!");
-    setTimeout(goApp, 400);
+    // 1) Sunucudan doğrulama kodu iste — hesap HENÜZ açılmaz
+    const d = await api("/api/register/start", { body: { nick, user, mail, pass } });
+    kayitModu = true;
+    pendingId = d.pending;
+    regMailValue = mail;
+    $("codeSentTo").textContent = mail + " adresine 6 haneli kod gönderdik. Kodu gir, hesabın oluşsun.";
+    $("codeInput").value = "";
+    show("code");
+    setTimeout(function(){ $("codeInput").focus(); }, 120);
+    toast("Doğrulama kodu gönderildi.");
   } catch (e){
     if (e.field === "user") bad("f-regUser", true);
     if (e.field === "mail") bad("f-regMail", true);
@@ -579,6 +584,10 @@ $("btnLogin").addEventListener("click", async () => {
 
 /* ---- Şifremi unuttum ---- */
 let forgotMailValue = "";
+/* kayıt doğrulama durumu */
+let kayitModu = false;   // kod ekranı kayıt için mi açıldı
+let pendingId = "";      // bekleyen kayıt kimliği
+let regMailValue = "";   // kayıt e-postası
 let resetTokenValue = "";
 
 $("btnSendCode").addEventListener("click", async () => {
@@ -607,6 +616,16 @@ $("btnSendCode").addEventListener("click", async () => {
 });
 
 $("btnResendCode").addEventListener("click", async () => {
+  if (kayitModu) {
+    if (!pendingId) { show("register"); return; }
+    try {
+      await api("/api/register/resend", { body: { pending: pendingId } });
+      toast("Yeni kod gönderildi.");
+      $("codeInput").value = "";
+      $("codeInput").focus();
+    } catch (e){ toast(e.message); }
+    return;
+  }
   if (!forgotMailValue) { show("forgot"); return; }
   try {
     await api("/api/forgot", { body: { mail: forgotMailValue } });
@@ -621,6 +640,17 @@ $("btnVerifyCode").addEventListener("click", async () => {
   const btn = $("btnVerifyCode");
   btn.disabled = true;
   try {
+    if (kayitModu) {
+      // KAYIT: kodu doğrula, hesap ŞİMDİ oluşsun
+      const r = await api("/api/register/verify", { body: { pending: pendingId, code } });
+      localStorage.setItem(KEY_TOKEN, r.token);
+      localStorage.setItem(KEY_PROFILE, JSON.stringify(r.user));
+      kayitModu = false; pendingId = ""; regMailValue = "";
+      toast("Hesabın oluşturuldu, hoş geldin " + r.user.nick + "!");
+      setTimeout(goApp, 500);
+      return;
+    }
+    // ŞİFRE SIFIRLAMA: mevcut akış
     const d = await api("/api/verify-code", { body: { mail: forgotMailValue, code } });
     resetTokenValue = d.resetToken;
     show("reset");
@@ -664,7 +694,15 @@ $("goLogin").addEventListener("click", () => show("login"));
 $("goForgot").addEventListener("click", () => { $("forgotMail").value = $("loginId").value.trim(); show("forgot"); });
 $("goLoginFromForgot").addEventListener("click", () => show("login"));
 $("cancelForgot").addEventListener("click", () => { $("forgotMail").value = ""; show("login"); });
-$("cancelCode").addEventListener("click", () => { $("codeInput").value = ""; forgotMailValue = ""; show("login"); });
+$("cancelCode").addEventListener("click", () => {
+  if (kayitModu) {
+    kayitModu = false; pendingId = ""; regMailValue = "";
+    $("codeInput").value = "";
+    show("register");
+    return;
+  }
+  $("codeInput").value = ""; forgotMailValue = ""; show("login");
+});
 $("cancelReset").addEventListener("click", () => { $("newPass").value = ""; $("newPass2").value = ""; resetTokenValue = ""; show("login"); });
 
 /* ---- Enter kısayolları ---- */
