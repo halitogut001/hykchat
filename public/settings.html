@@ -191,8 +191,8 @@ if (typeof window.API === "undefined") {
         const isMe = u.user === r.me;
         const isBot = /^bot_/.test(u.user);
         const st = u.banned ? '<span style="color:var(--err);font-size:11px">⛔ askıda (' + durLabel(u.ban) + ')</span>' : (u.online ? '<span style="color:#4ade80;font-size:11px">● çevrimiçi</span>' : '<span class="sub" style="font-size:11px">çevrimdışı</span>');
-        return `<div style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px">
-          <div style="width:30px;height:30px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none">${esc((u.nick || u.user).slice(0, 1).toUpperCase())}</div>
+        return `<div class="adm-row" data-admopen="${esc(u.user)}" style="display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;cursor:pointer">
+          <div style="flex:none" data-admav="${esc(u.user)}"></div>
           <div style="flex:1;min-width:0">
             <div>${esc(u.nick || u.user)} ${u.admin ? '<span style="font-size:10px;background:var(--accent);color:#fff;padding:1px 5px;border-radius:4px">YÖNETİCİ</span>' : ''} ${isMe ? '<span class="sub" style="font-size:11px">(sen)</span>' : ''}</div>
             <div class="sub" style="font-size:11px;margin:0">@${esc(u.user)} · ${st}${u.banned && u.ban && u.ban.reason ? ' · ' + esc(u.ban.reason) : ''}</div>
@@ -202,6 +202,20 @@ if (typeof window.API === "undefined") {
             : `<button class="btn sm danger" data-admban="${esc(u.user)}">${isBot ? "Botu durdur" : "Banla"}</button>`}
         </div>`;
       }).join("");
+
+      // avatarları doğru boyutta bas (fotoğraf varsa fotoğraf, yoksa baş harf)
+      box.querySelectorAll("[data-admav]").forEach((slot) => {
+        const uu = admUsers.find((x) => x.user === slot.dataset.admav);
+        if (uu) slot.appendChild(UI.avatar(uu, 30));
+      });
+
+      // satıra tıklayınca kullanıcı paneli aç
+      box.querySelectorAll("[data-admopen]").forEach((row) => {
+        row.onclick = (ev) => {
+          if (ev.target.closest("button")) return;
+          admUserPanel(row.dataset.admopen);
+        };
+      });
 
       document.querySelectorAll("[data-admban]").forEach((b) => {
         b.onclick = () => admBanDialog(b.dataset.admban);
@@ -246,6 +260,147 @@ if (typeof window.API === "undefined") {
         };
       });
     } catch (e) { box.innerHTML = '<div class="sub" style="font-size:12px">' + esc(e.message) + '</div>'; }
+  }
+
+  /* ================= KULLANICI PANELİ (yönetici) ================= */
+  async function admUserPanel(user) {
+    let d;
+    try { d = await API.get("/api/admin/users/" + encodeURIComponent(user) + "/detail"); }
+    catch (e) { UI.toast(e.message, "err"); return; }
+
+    const u = d.user;
+    const dlg = document.createElement("div");
+    dlg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.66);display:flex;align-items:center;justify-content:center;z-index:9999;padding:14px";
+    dlg.innerHTML = `<div style="background:#12161f;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:20px;width:min(460px,94vw);max-height:92vh;overflow:auto">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <div id="upAv"></div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:16px;font-weight:700">${esc(u.nick || u.user)} ${u.admin ? '<span style="font-size:10px;background:var(--accent);color:#fff;padding:1px 5px;border-radius:4px">YÖNETİCİ</span>' : ''}</div>
+          <div class="sub" style="font-size:12px;margin:0">@${esc(u.user)} · ${u.online ? "● çevrimiçi" : "çevrimdışı"}</div>
+        </div>
+        <button class="btn ghost sm" id="upClose">✕</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:14px">
+        <div class="sub" style="margin:0">E-posta: <b style="color:#fff">${esc(u.mail || "—")}</b></div>
+        <div class="sub" style="margin:0">Kayıt: <b style="color:#fff">${u.created ? new Date(u.created).toLocaleDateString("tr-TR") : "—"}</b></div>
+        <div class="sub" style="margin:0">Mesaj: <b style="color:#fff">${d.msgCount}</b></div>
+        <div class="sub" style="margin:0">Sohbet: <b style="color:#fff">${d.chatCount}</b></div>
+        <div class="sub" style="margin:0">Açık oturum: <b style="color:#fff">${d.sessionCount}</b></div>
+        <div class="sub" style="margin:0">Durum: <b style="color:${u.banned ? "var(--err)" : "var(--ok)"}">${u.banned ? "askıda" : "aktif"}</b></div>
+      </div>
+
+      <h3 style="font-size:12px;margin:0 0 8px">Profil fotoğrafı</h3>
+      <div class="row" style="margin-bottom:14px">
+        <label class="btn sm ghost" style="cursor:pointer;margin:0">Fotoğraf seç<input type="file" id="upFile" accept="image/*" hidden></label>
+        <button class="btn sm ghost" id="upAvDel">Fotoğrafı kaldır</button>
+      </div>
+
+      <h3 style="font-size:12px;margin:0 0 8px">Şifre</h3>
+      <div class="sub" style="font-size:11.5px;margin:0 0 8px">
+        Şifreler güvenlik için geri çevrilemez biçimde (salt + scrypt) saklanır — düz metin görüntülenemez.
+        ${d.hasPassword ? "Kayıtlı hash: <code>" + esc(d.hashHint) + "</code>" : "Bu hesapta şifre kayıtlı değil."}
+      </div>
+      <div class="row" style="margin-bottom:6px">
+        <input class="inp" id="upPass" type="text" placeholder="Yeni şifre (en az 6 karakter)" style="flex:1;min-width:180px">
+        <button class="btn sm" id="upPassOk">Belirle</button>
+      </div>
+      <div class="sub" style="font-size:11px;margin:0 0 14px">Şifre değişince o kullanıcının açık oturumları kapanır.</div>
+
+      <h3 style="font-size:12px;margin:0 0 8px">Oturumlar</h3>
+      <div class="row" style="margin-bottom:14px">
+        <button class="btn sm danger" id="upLogout">Tüm oturumları kapat (${d.sessionCount})</button>
+      </div>
+      ${d.sessions.length ? '<div class="sub" style="font-size:11px;margin:-6px 0 14px">' + d.sessions.map((x) => esc(x.device || x.token) + (x.created ? " · " + new Date(x.created).toLocaleDateString("tr-TR") : "")).join("<br>") + "</div>" : ""}
+
+      <h3 style="font-size:12px;margin:0 0 8px">Yetki</h3>
+      <div class="row">
+        <button class="btn sm ${u.admin ? "danger" : "ghost"}" id="upGrant">${u.admin ? "Yöneticiliği al" : "Yönetici yap"}</button>
+        <button class="btn sm ${u.banned ? "ghost" : "danger"}" id="upBan">${u.banned ? "Banı kaldır" : "Banla"}</button>
+      </div>
+    </div>`;
+    document.body.appendChild(dlg);
+
+    // avatar
+    const avSlot = dlg.querySelector("#upAv");
+    avSlot.appendChild(UI.avatar(u, 52));
+
+    const close = () => dlg.remove();
+    dlg.querySelector("#upClose").onclick = close;
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
+
+    // ---- fotoğraf seç ----
+    dlg.querySelector("#upFile").onchange = async (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      if (f.size > 4 * 1024 * 1024) return UI.toast("Fotoğraf 4 MB'tan büyük", "err");
+      const dataUrl = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(fr.result);
+        fr.onerror = rej;
+        fr.readAsDataURL(f);
+      });
+      try {
+        const r = await API.post("/api/admin/users/" + encodeURIComponent(user) + "/avatar", { avatar: dataUrl });
+        UI.toast("Fotoğraf güncellendi", "ok");
+        avSlot.innerHTML = "";
+        avSlot.appendChild(UI.avatar({ user: u.user, nick: u.nick, avatar: r.avatar }, 52));
+        loadAdmin();
+      } catch (e) { UI.toast(e.message, "err"); }
+    };
+
+    dlg.querySelector("#upAvDel").onclick = async () => {
+      try {
+        await API.post("/api/admin/users/" + encodeURIComponent(user) + "/avatar", { avatar: null });
+        UI.toast("Fotoğraf kaldırıldı", "ok");
+        avSlot.innerHTML = "";
+        avSlot.appendChild(UI.avatar({ user: u.user, nick: u.nick, avatar: null }, 52));
+        loadAdmin();
+      } catch (e) { UI.toast(e.message, "err"); }
+    };
+
+    // ---- şifre belirle ----
+    dlg.querySelector("#upPassOk").onclick = async () => {
+      const pass = dlg.querySelector("#upPass").value;
+      if (pass.length < 6) return UI.toast("Şifre en az 6 karakter olmalı", "err");
+      if (!confirm("@" + user + " için şifre belirlensin mi? Açık oturumları kapanacak.")) return;
+      try {
+        const r = await API.post("/api/admin/users/" + encodeURIComponent(user) + "/password", { password: pass });
+        UI.toast("Şifre belirlendi · " + (r.killedSessions || 0) + " oturum kapatıldı", "ok");
+        dlg.querySelector("#upPass").value = "";
+        loadAdmin();
+      } catch (e) { UI.toast(e.message, "err"); }
+    };
+
+    // ---- tüm oturumları kapat ----
+    dlg.querySelector("#upLogout").onclick = async () => {
+      if (!confirm("@" + user + " hesabından tüm cihazlarda çıkış yapılsın mı?")) return;
+      try {
+        const r = await API.post("/api/admin/users/" + encodeURIComponent(user) + "/logout-all", {});
+        UI.toast((r.killedSessions || 0) + " oturum kapatıldı", "ok");
+        loadAdmin();
+      } catch (e) { UI.toast(e.message, "err"); }
+    };
+
+    // ---- yetki ----
+    dlg.querySelector("#upGrant").onclick = async () => {
+      try {
+        await API.post("/api/admin/grant", { user, on: !u.admin });
+        UI.toast(u.admin ? "Yöneticilik alındı" : "Yönetici yapıldı", "ok");
+        close(); loadAdmin();
+      } catch (e) { UI.toast(e.message, "err"); }
+    };
+
+    // ---- ban ----
+    dlg.querySelector("#upBan").onclick = async () => {
+      close();
+      if (u.banned) {
+        try { await API.post("/api/admin/unban", { user }); UI.toast("Ban kaldırıldı", "ok"); loadAdmin(); }
+        catch (e) { UI.toast(e.message, "err"); }
+      } else {
+        admBanDialog(user);
+      }
+    };
   }
 
   function admBanDialog(user) {
