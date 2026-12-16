@@ -181,9 +181,16 @@ const UI = (() => {
 
   /* ---- ses ---- */
   let audioCtx = null;
+  function audio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // Tarayıcı politikası: ilk kullanıcı hareketinden sonra resume() şart,
+    // yoksa ses hiç çıkmıyordu.
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
   function beep(freq, dur) {
     try {
-      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx = audio();
       const o = audioCtx.createOscillator();
       const g = audioCtx.createGain();
       o.connect(g);
@@ -198,6 +205,60 @@ const UI = (() => {
     } catch (e) {}
   }
 
+  /* ---- telefon zili: klasik 2 sn çal / 1 sn sus deseni ---- */
+  let ringTimer = null, ringOn = false, ringStep = 0, titleTimer = null, baseTitle = document.title;
+
+  function ringPattern(step) {
+    // 2 sn çal (440+480 Hz çift ton), 1 sn sus
+    const ctx = audio();
+    const t0 = ctx.currentTime;
+    const g = ctx.createGain();
+    g.connect(ctx.destination);
+    // zarflar: yumuşak giriş/çıkış, kulağı tırmalamasın
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.05);
+    g.gain.setValueAtTime(0.18, t0 + 1.9);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.0);
+    [440, 480].forEach((f) => {
+      const o = ctx.createOscillator();
+      o.type = "sine";
+      o.frequency.value = f;
+      o.connect(g);
+      o.start(t0);
+      o.stop(t0 + 2.0);
+    });
+  }
+
+  function startRing() {
+    if (ringOn) return;
+    ringOn = true;
+    ringStep = 0;
+    baseTitle = document.title;
+    const tick = () => {
+      if (!ringOn) return;
+      try { ringPattern(ringStep); } catch (e) {}
+      // titreşim (mobil): zil deseniyle aynı
+      if (navigator.vibrate) { try { navigator.vibrate([500, 200, 500, 200, 500]); } catch (e) {} }
+      // sekme başlığı yanıp sönsün
+      ringStep++;
+      document.title = ringStep % 2 ? "📞 Gelen arama…" : baseTitle;
+      ringTimer = setTimeout(tick, 3000);
+    };
+    tick();
+  }
+
+  function stopRing() {
+    ringOn = false;
+    if (ringTimer) clearTimeout(ringTimer);
+    ringTimer = null;
+    if (titleTimer) clearInterval(titleTimer);
+    titleTimer = null;
+    if (navigator.vibrate) { try { navigator.vibrate(0); } catch (e) {} }
+    document.title = baseTitle;
+  }
+
+  function isRinging() { return ringOn; }
+
   /* ---- debounce ---- */
   function debounce(fn, ms) {
     let t;
@@ -207,5 +268,5 @@ const UI = (() => {
     };
   }
 
-  return { $, $$, el, esc, colorFor, initials, avatar, timeHM, dayLabel, relTime, listTime, toast, modal, confirm, prompt, copy, bytes, beep, debounce };
+  return { $, $$, el, esc, colorFor, initials, avatar, timeHM, dayLabel, relTime, listTime, toast, modal, confirm, prompt, copy, bytes, beep, debounce, audio, startRing, stopRing, isRinging };
 })();
