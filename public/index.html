@@ -43,16 +43,18 @@
         </div>
     </header>
 
+    <!-- hızlı eylemler: arama kutusunun ÜSTÜNDE, açılır sonuç paneli butonları kapatmasın -->
+    <div class="side-quick">
+      <button class="quick-btn" id="btnQuickNew" title="Yeni sohbet">✚<span>Yeni sohbet</span></button>
+      <button class="quick-btn" id="btnQuickPerson" title="Kişi ara">🔎<span>Kişi ara</span></button>
+      <button class="quick-btn" id="btnQuickGroup" title="Grup oluştur">👥<span>Grup</span></button>
+      <button class="quick-btn" id="btnQuickChannel" title="Kanal oluştur">📢<span>Kanal</span></button>
+    </div>
+
     <div class="side-search">
       <input class="inp search" id="searchInput" placeholder="Yaz, listede filtrelensin… (@ gerekmez)" autocomplete="off" spellcheck="false">
       <button class="search-clear" id="searchClear" title="Aramayı temizle" hidden>✕</button>
       <div class="search-results" id="searchResults" hidden></div>
-    </div>
-
-    <div class="side-quick">
-      <button class="quick-btn" id="btnQuickPerson" title="Kişi ara">🔎<span>Kişi ara</span></button>
-      <button class="quick-btn" id="btnQuickGroup" title="Grup oluştur">👥<span>Grup</span></button>
-      <button class="quick-btn" id="btnQuickChannel" title="Kanal oluştur">📢<span>Kanal</span></button>
     </div>
 
     <div class="chat-list" id="chatList"></div>
