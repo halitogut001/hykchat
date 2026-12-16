@@ -179,9 +179,8 @@ const Panels = (() => {
         if (!q) { box.hidden = true; return; }
         try {
           const { users } = await API.search(q);
-          // kendini ve zaten sohbeti olanları listede tekrar gösterme
-          const mevcut = new Set(Store.chats.map((c) => (c.others[0] || {}).user).filter(Boolean));
-          const liste = (users || []).filter((u) => u.user !== Store.me.user && !mevcut.has(u.user) && eslesir(u, q));
+          // HERKES görünür (sohbeti olan da olmayan da); sadece kendini gizle
+          const liste = (users || []).filter((u) => u.user !== Store.me.user && eslesir(u, q));
           if (!liste.length) { box.innerHTML = `<div class="sr-empty">Kişi bulunamadı</div>`; box.hidden = false; return; }
           box.innerHTML = '<div class="sr-head">Kişiler</div>' + liste.map(kisiSatiri).join("");
           box.hidden = false;
