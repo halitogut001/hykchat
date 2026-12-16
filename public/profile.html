@@ -15,8 +15,9 @@
   .pp-head{display:flex;align-items:flex-end;gap:16px;margin-top:-52px;margin-bottom:18px}
   .pp-avatar-wrap{position:relative;flex:0 0 auto}
   .pp-avatar{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:650;
-    color:#fff;border:4px solid var(--bg);overflow:hidden}
-  .pp-avatar img{width:100%;height:100%;object-fit:cover}
+    color:#fff;border:4px solid var(--bg);overflow:hidden;
+    inline-size:112px;block-size:112px;contain:size paint}
+  .pp-avatar img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;object-position:center;display:block}
   .pp-avatar-edit{position:absolute;right:2px;bottom:2px;width:32px;height:32px;border-radius:50%;background:var(--panel3);
     border:2px solid var(--bg);display:grid;place-items:center;color:var(--txt);font-size:13px}
   .pp-avatar-edit:hover{background:var(--accent);color:#fff}
