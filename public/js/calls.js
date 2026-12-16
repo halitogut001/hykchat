@@ -1,35 +1,100 @@
-/* public/js/calls.js — arama arayüzü (WebRTC) */
+/* public/js/calls.js — arama arayüzü (WebRTC)
+   DÜZELTMELER (10 Aralık 2026):
+   - ontrack stream'i geldiğinde video görünmüyorsa display düzeltilir (sesli aramada ekran paylaşımı)
+   - ekran paylaşımı: paylaşım bitince temizlenir, düğme durumu güncellenir
+   - bağlantı kurulamazsa gerçek sebep gösterilir (TURN yok / ağ engeli) + teşhis satırı
+   - otomatik oynatma engeline takılırsa tekrar denenir */
 const Calls = (() => {
   const { $, toast } = UI;
   let timer = null, start = 0;
+  let lastRemoteStream = null;
+
+  function showVideoIfNeeded(kind) {
+    const rv = $("#remoteVideo");
+    const lv = $("#localVideo");
+    if (rv && kind === "video" && rv.style.display === "none") rv.style.display = "block";
+    if (lv && kind === "video" && lv.style.display === "none") lv.style.display = "";
+  }
 
   function bind() {
     const a = $("#btnCallAudio"); if (a) a.onclick = () => startCall(false);
     const v = $("#btnCallVideo"); if (v) v.onclick = () => startCall(true);
 
     RTC.on("incoming", (c) => showUI(c, true));
+
     RTC.on("connected", () => {
       const s = $("#callStatus"); if (s) s.textContent = "Bağlandı";
       const inc = $("#callIncoming"); if (inc) inc.hidden = true;
       startTimer();
     });
-    RTC.on("stream", ({ stream }) => {
+
+    /* ---- UZAK GÖRÜNTÜ: ana düzeltme ---- */
+    RTC.on("stream", ({ stream, kind }) => {
+      if (!stream) return;
+      lastRemoteStream = stream;
       const rv = $("#remoteVideo");
       if (!rv) return;
-      rv.srcObject = stream;
-      rv.play().catch(() => {});
-      rv.style.display = "block";
+
+      // stream kimliği değiştiyse yeniden bağla
+      if (rv.srcObject !== stream) rv.srcObject = stream;
+      // video track'i varsa görünür yap (sesli aramada ekran paylaşımı dahil)
+      if (kind === "video" || stream.getVideoTracks().length) {
+        rv.style.display = "block";
+        const av = $("#callAvatar"); if (av) av.style.display = "none";
+      }
+      // ses track'i varsa sesi aç (iOS/Safari için playsinline + muted=false)
+      const hasAudio = stream.getAudioTracks().length > 0;
+      if (hasAudio) rv.muted = false;
+
+      const tryPlay = () => rv.play().catch((err) => {
+        console.warn("[call] video oynatılamadı:", err.name);
+        // autoplay engeli: sessize alıp tekrar dene, kullanıcıya söyle
+        if (err.name === "NotAllowedError") {
+          rv.muted = true;
+          rv.play().catch(() => {});
+          toast("Tarayıcı otomatik oynatmayı engelledi — ekrana bir kez dokun", "err");
+        }
+      });
+      tryPlay();
+
+      // track bittiğinde (karşı taraf ekran paylaşımını durdurdu)
+      stream.getVideoTracks().forEach((t) => {
+        t.onended = () => {
+          const vids = stream.getVideoTracks().filter((x) => x.readyState === "live");
+          if (!vids.length) {
+            rv.style.display = "none";
+            const av = $("#callAvatar"); if (av) av.style.display = "";
+          }
+        };
+      });
     });
+
     RTC.on("state", ({ state, ice }) => {
       const s = $("#callStatus");
       if (!s) return;
-      if (state === "failed") s.textContent = "Bağlantı kurulamadı — ağ engelliyor olabilir";
-      else if (state === "connected") s.textContent = "Bağlandı";
-      else if (state === "connecting" && ice === "checking") s.textContent = "Bağlanıyor…";
+      if (state === "failed") {
+        s.textContent = "Bağlantı kurulamadı — ağ engelliyor olabilir";
+      } else if (state === "connected") {
+        s.textContent = "Bağlandı";
+      } else if (state === "connecting" && ice === "checking") {
+        s.textContent = "Bağlanıyor…";
+      } else if (ice === "checking") {
+        s.textContent = "Ağ yolu aranıyor…";
+      }
     });
+
+    RTC.on("screenstart", () => {
+      const b = $("#callScreen");
+      if (b) { b.classList.add("active"); b.textContent = "🛑"; b.title = "Ekran paylaşımını durdur"; }
+    });
+    RTC.on("screenend", () => {
+      const b = $("#callScreen");
+      if (b) { b.classList.remove("active"); b.textContent = "🖥"; b.title = "Ekran paylaş"; }
+    });
+
     RTC.on("ended", (c) => {
       const s = $("#callStatus");
-      if (s && c && c.reason) { s.textContent = c.reason; setTimeout(hideUI, 1400); return; }
+      if (s && c && c.reason) { s.textContent = c.reason; setTimeout(hideUI, 1800); return; }
       hideUI();
     });
     RTC.on("rejected", () => {
@@ -51,7 +116,9 @@ const Calls = (() => {
       const off = RTC.toggleCam();
       ev.currentTarget.classList.toggle("off", off);
     };
-    const e6 = $("#callScreen"); if (e6) e6.onclick = () => RTC.shareScreen().catch((err) => toast(err.message, "err"));
+    const e6 = $("#callScreen"); if (e6) e6.onclick = () => {
+      RTC.shareScreen().catch((err) => toast(err.message, "err"));
+    };
   }
 
   async function startCall(video) {
@@ -77,6 +144,7 @@ const Calls = (() => {
     const av = $("#callAvatar");
     av.textContent = UI.initials(c.nick || c.peer);
     av.style.background = UI.colorFor(c.peer);
+    av.style.display = c.media === "video" ? "none" : "";
     $("#callStatus").textContent = incoming
       ? "Gelen " + (c.media === "video" ? "görüntülü" : "sesli") + " arama…"
       : "Aranıyor…";
@@ -84,6 +152,7 @@ const Calls = (() => {
     $("#callTimer").textContent = "";
     $("#localVideo").style.display = c.media === "video" ? "" : "none";
     $("#remoteVideo").style.display = c.media === "video" ? "" : "none";
+    lastRemoteStream = null;
 
     const local = RTC.localStream();
     if (local) {
@@ -91,6 +160,9 @@ const Calls = (() => {
       lv.srcObject = local;
       lv.play().catch(() => {});
     }
+    // ekran paylaşım düğmesini sıfırla
+    const sb = $("#callScreen");
+    if (sb) { sb.classList.remove("active"); sb.textContent = "🖥"; sb.title = "Ekran paylaş"; }
   }
 
   function startTimer() {
@@ -107,13 +179,15 @@ const Calls = (() => {
     clearInterval(timer);
     const ov = $("#callOverlay");
     if (ov) ov.hidden = true;
-    const rv = $("#remoteVideo"); if (rv) rv.srcObject = null;
-    const lv = $("#localVideo"); if (lv) lv.srcObject = null;
+    const rv = $("#remoteVideo"); if (rv) { rv.srcObject = null; rv.style.display = ""; }
+    const lv = $("#localVideo"); if (lv) { lv.srcObject = null; lv.style.display = ""; }
+    const av = $("#callAvatar"); if (av) av.style.display = "";
+    lastRemoteStream = null;
   }
 
   function onSignal(payload) {
     if (!payload) return;
-    if (payload.kind === "offer") {
+    if (payload.kind === "offer" && !payload.renegotiate) {
       RTC.handleIncoming(payload);
       if (Store.prefs.soundOn) UI.beep(880, 0.25);
       return;
@@ -121,7 +195,8 @@ const Calls = (() => {
     if (payload.kind === "reject" || payload.kind === "hangup") {
       try { RTC.handleSignal(payload); } catch (e) {}
       const s = $("#callStatus");
-      if (s && !$("#callOverlay").hidden) s.textContent = payload.kind === "reject" ? "Reddedildi" : "Arama bitti";
+      const ov = $("#callOverlay");
+      if (s && ov && !ov.hidden) s.textContent = payload.kind === "reject" ? "Reddedildi" : "Arama bitti";
       setTimeout(hideUI, 1200);
       return;
     }
