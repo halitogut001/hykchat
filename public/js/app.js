@@ -3,6 +3,7 @@ const App = (() => {
   const { $, el, esc, toast, modal, confirm, prompt, copy } = UI;
 
   const S = {
+    query: "", // arama kutusundaki metin (sohbet listesini süzer)
     active: null,
     replyTo: null,
     editing: null,
@@ -105,6 +106,18 @@ const App = (() => {
     } catch (e) { toast(e.message, "err"); }
   }
 
+  /* Arama için normalleştirme: büyük/küçük harf ve Türkçe karakter farkı olmasın.
+     "YİĞİT" ≈ "yigit" ≈ "yiğit" hepsi aynı sonucu verir. */
+  function norm(x) {
+    return String(x || "")
+      .toLocaleLowerCase("tr")
+      .replace(/ı/g, "i").replace(/İ/g, "i")
+      .replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ü/g, "u")
+      .replace(/ö/g, "o").replace(/ç/g, "c").replace(/â/g, "a")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   function renderChats() {
     const box = $("#chatList");
     if (!box) return;
@@ -115,8 +128,17 @@ const App = (() => {
     else if (S.listTab === "archived") list = list.filter((c) => c.archived);
     else list = list.filter((c) => !c.archived);
 
+    // --- metin süzgeci: "y" yazınca Yiğit + Yasemin, "yi" yazınca sadece Yiğit ---
+    const q = norm(S.query || "");
+    if (q) {
+      list = list.filter((c) => {
+        const parcalar = [c.name, ...(c.others || []).map((o) => o.nick), ...(c.others || []).map((o) => o.user)];
+        return parcalar.some((x) => norm(x).includes(q));
+      });
+    }
+
     if (!list.length) {
-      const msg = S.listTab === "archived" ? "Arşiv boş" : S.listTab === "unread" ? "Okunmamış yok" : "Henüz sohbet yok";
+      const msg = q ? `"${(window.UI && UI.esc ? UI.esc(S.query) : S.query)}" için sonuç yok` : S.listTab === "archived" ? "Arşiv boş" : S.listTab === "unread" ? "Okunmamış yok" : "Henüz sohbet yok";
       box.innerHTML = `<div class="sr-empty">${msg}</div>`;
       return;
     }
