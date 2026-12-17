@@ -5,7 +5,7 @@
 (function () {
   let N = window.HYKNative;
   if (!N) return;
-  window.HYK_PLATFORM = N.platform || "windows";
+  window.HYK_PLATFORM = (typeof N.platform === "function" ? N.platform() : N.platform) || "windows";
 
   /* ---- Android: Java köprüsü Promise döndürmez, biz sararız ---- */
   if (window.HYK_PLATFORM === "android") {
