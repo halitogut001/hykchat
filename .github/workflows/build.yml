@@ -1,0 +1,82 @@
+# HYK — Windows (.exe) ve Android (.apk) otomatik derleme
+# Public depo olduğu için GitHub Actions SÜRESİZ ve ÜCRETSİZ.
+name: Derle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "uygulama/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+jobs:
+  # ---------------- WINDOWS ----------------
+  windows:
+    name: Windows EXE
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Bagimliliklari kur
+        working-directory: uygulama/windows
+        run: npm install
+
+      - name: EXE derle
+        working-directory: uygulama/windows
+        run: npx electron-builder --win nsis --x64 --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Ciktiyi yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: HYK-Windows
+          path: uygulama/windows/dist/*.exe
+          retention-days: 90
+
+  # ---------------- ANDROID ----------------
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle onbellegi
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('uygulama/android/**/*.gradle') }}
+
+      - name: Debug APK derle
+        working-directory: uygulama/android
+        run: |
+          chmod +x gradlew 2>/dev/null || true
+          gradle assembleRelease --no-daemon --stacktrace
+
+      - name: APK adini duzelt
+        run: |
+          mkdir -p cikti
+          find uygulama/android -name "*.apk" -exec cp {} cikti/HYK.apk \;
+          ls -la cikti/
+
+      - name: Ciktiyi yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: HYK-Android
+          path: cikti/HYK.apk
+          retention-days: 90
