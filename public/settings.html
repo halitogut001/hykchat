@@ -429,32 +429,30 @@ if (typeof window.API === "undefined") {
           DM sohbetleri tamamen silinir; grup ve kanallardan üyeliği çıkarılır.<br>
           Kullanıcı adı ve e-posta <b>serbest kalır</b> — sanki hiç kayıt olmamış gibi.
         </div>
-        <label class="sub" style="font-size:12px;display:block;margin:0 0 6px">Onaylamak için kullanıcı adını yaz: <b>@${esc(user)}</b></label>
-        <input id="delOnay" class="input" autocomplete="off" placeholder="${esc(user)}" style="width:100%;margin:0 0 14px">
+        <label class="sub" style="font-size:12px;display:block;margin:0 0 6px">Silmek için kullanıcı adını yazmana gerek yok — onaylaman yeterli.</label>
         <div style="display:flex;gap:8px;justify-content:flex-end">
           <button class="btn ghost" id="delNo">Vazgeç</button>
-          <button class="btn danger" id="delOk" disabled>Kalıcı olarak sil</button>
+          <button class="btn danger" id="delOk">Sil</button>
         </div>
       </div>`;
     document.body.appendChild(dlg);
-    const inp = dlg.querySelector("#delOnay");
     const ok = dlg.querySelector("#delOk");
     const kapat = () => dlg.remove();
     dlg.querySelector("#delNo").onclick = kapat;
     dlg.onclick = (ev) => { if (ev.target === dlg) kapat(); };
-    inp.oninput = () => { ok.disabled = inp.value.trim() !== user; };
-    inp.focus();
+    dlg.querySelector("#delOk").focus();
     ok.onclick = async () => {
       ok.disabled = true;
       ok.textContent = "Siliniyor…";
       try {
-        const r = await API.post("/api/admin/users/" + encodeURIComponent(user) + "/delete", { confirm: inp.value.trim() });
+        // Sunucu onay olarak kullanıcı adını bekliyor; arayüz artık yazdırmıyor.
+        const r = await API.post("/api/admin/users/" + encodeURIComponent(user) + "/delete", { confirm: user });
         kapat();
         UI.toast("@" + user + " silindi · " + (r.silinenMesaj || 0) + " mesaj, " + (r.silinenMedya || 0) + " medya", "ok");
         loadAdmin();
       } catch (e) {
         ok.disabled = false;
-        ok.textContent = "Kalıcı olarak sil";
+        ok.textContent = "Sil";
         UI.toast(e.message, "err");
       }
     };
