@@ -416,7 +416,10 @@ if (typeof window.API === "undefined") {
 
   async function admDeleteDialog(user) {
     const dlg = document.createElement("div");
-    dlg.className = "modal-back";
+    // .modal-back opacity:0 ile başlar; "show" sınıfı eklenmezse pencere GÖRÜNMEZ olur
+    // ("Sil tuşu çalışmıyor" şikâyetinin nedeni buydu).
+    dlg.className = "modal-back show";
+    dlg.style.zIndex = "9999";
     dlg.innerHTML = `
       <div class="modal" style="max-width:440px">
         <h3 style="margin:0 0 12px;font-size:16px;color:var(--err)">🗑 @${esc(user)} silinsin mi?</h3>
