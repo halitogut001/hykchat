@@ -984,13 +984,28 @@ a:hover{text-decoration:underline}
     left:8px!important;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));
     width:auto;min-width:0;max-width:none;
   }
-  .chat-menu{
-    left:8px;right:8px;top:auto;bottom:0;
-    max-height:min(72vh,560px);min-width:0;
-    border-radius:16px 16px 0 0;
-    padding:8px 8px calc(8px + env(safe-area-inset-bottom));
-    z-index:360;
+  /* ⋮ ana menü (menu-anchored): butonun hemen altında, sabit konum — yerden çıkmaz */
+  .menu-anchored{
+    position:fixed;top:calc(env(safe-area-inset-top) + 58px);bottom:auto;
+    right:8px;left:auto;
+    width:min(266px,calc(100vw - 16px));min-width:0;
+    max-height:min(66vh,440px);
+    border-radius:12px;
   }
+  .menu-anchored button{padding:8px 10px;font-size:13px;min-height:38px;gap:9px}
+  .menu-anchored button svg{width:16px;height:16px}
+  /* ⋮ menüsü: YERDEN ÇIKMAZ — butonun hemen altında, ekran içinde kalır (foto 4) */
+  .chat-menu{
+    left:auto;right:8px;top:calc(env(safe-area-inset-top) + 58px);bottom:auto;
+    width:min(258px,calc(100vw - 16px));min-width:0;
+    max-height:min(64vh,430px);
+    border-radius:12px;
+    padding:5px;
+    z-index:380;
+  }
+  .chat-menu button{padding:8px 9px;font-size:12.8px;gap:9px;min-height:38px;border-radius:8px}
+  .chat-menu button svg{width:16px;height:16px}
+  .chat-menu .cm-sep{margin:4px 6px}
   .search-results{left:12px;right:12px;width:auto;max-height:56vh;overflow-y:auto}
 
   /* ---------- modallar: tam genişlik, kaydırılabilir ---------- */
@@ -1052,6 +1067,6 @@ a:hover{text-decoration:underline}
 @media (min-width:641px) and (max-width:900px){
   .msg-col{max-width:min(78%,620px)}
   .panel{left:auto;right:10px;width:min(420px,calc(100vw - 20px));border-radius:16px;bottom:calc(76px + env(safe-area-inset-bottom));padding-bottom:0}
-  .chat-menu{left:auto;right:10px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 20px));border-radius:16px}
+  .chat-menu{left:auto;right:10px;top:calc(env(safe-area-inset-top) + 62px);bottom:auto;width:min(300px,calc(100vw - 20px));border-radius:12px;max-height:min(60vh,400px)}
   .dropdown{left:auto;right:10px;width:min(280px,calc(100vw - 20px))}
 }
