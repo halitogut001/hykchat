@@ -46,7 +46,7 @@ public class CallActivity extends AppCompatActivity {
         ImageView iv = findViewById(R.id.avatar);
         if (avatar != null && avatar.startsWith("http")) {
             new Thread(() -> {
-                android.graphics.Bitmap bm = PushService.indir(avatar);
+                android.graphics.Bitmap bm = resimIndir(avatar);
                 if (bm != null) runOnUiThread(() -> iv.setImageBitmap(bm));
             }).start();
         }
@@ -73,6 +73,17 @@ public class CallActivity extends AppCompatActivity {
             i.putExtra("islem", "reddet");
             sendBroadcast(i);
         } catch (Exception ignored) {}
+    }
+
+    /** Avatarı ağdan indirir (bildirim/arama ekranı için). */
+    static android.graphics.Bitmap resimIndir(String url) {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(4000);
+            c.setDoInput(true);
+            c.connect();
+            return android.graphics.BitmapFactory.decodeStream(c.getInputStream());
+        } catch (Exception e) { return null; }
     }
 
     @Override

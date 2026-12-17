@@ -17,11 +17,13 @@ import java.nio.charset.StandardCharsets;
 /** Bildirimden hızlı yanıt: metni alır, sunucuya gönderir, bildirimi kapatır. */
 public class YanitReceiver extends BroadcastReceiver {
 
+    public static final String YANIT_ANAHTARI = "hyk_yanit";
+
     @Override
     public void onReceive(Context c, Intent i) {
         Bundle b = RemoteInput.getResultsFromIntent(i);
         if (b == null) return;
-        CharSequence metin = b.getCharSequence(PushService.YANIT_ANAHTARI);
+        CharSequence metin = b.getCharSequence(YANIT_ANAHTARI);
         if (metin == null || metin.length() == 0) return;
 
         String chat = i.getStringExtra("chat");

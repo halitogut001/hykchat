@@ -1,0 +1,7 @@
+#!/bin/sh
+# Gradle wrapper olmadan da çalışsın diye: sistem gradle'ı ara
+if command -v gradle >/dev/null 2>&1; then
+  exec gradle "$@"
+fi
+echo "Gradle bulunamadi. https://gradle.org/install"
+exit 1

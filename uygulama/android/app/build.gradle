@@ -16,8 +16,13 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            // imzalama: android/anahtar.jks (README'de anlatıldı)
-            signingConfig signingConfigs.release
+            // imzalama anahtarı varsa onu kullan, yoksa debug anahtarı
+            def ks = System.getenv("HYK_KEYSTORE")
+            if (ks != null && new File(ks).exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
+            }
         }
     }
     signingConfigs {
@@ -40,7 +45,6 @@ dependencies {
     implementation "androidx.webkit:webkit:1.11.0"
     implementation "androidx.core:core:1.13.1"
     implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"
-    implementation "com.google.firebase:firebase-messaging:24.0.1"
     implementation "androidx.biometric:biometric:1.1.0"
     implementation "androidx.work:work-runtime:2.9.1"
 }
