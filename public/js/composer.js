@@ -2,6 +2,36 @@
 const Composer = (() => {
   const { $, el, toast, modal, prompt } = UI;
 
+  /* ---- mesaj karakter sınırı (admin muaf) ---- */
+  const SINIR = 50;
+  function adminMi() { return !!(Store.me && Store.me.admin === true); }
+  function limit() { return adminMi() ? 0 : SINIR; }   // 0 = sınırsız
+  function kirp(t) {
+    const L = limit();
+    if (!L) return t;
+    return Array.from(t).slice(0, L).join("");
+  }
+  // Yazma alanına sınır uygula + sayaç göster
+  function sinirUygula() {
+    const ta = $("#msgInput");
+    if (!ta) return;
+    const L = limit();
+    if (L) ta.setAttribute("maxlength", String(L));
+    else ta.removeAttribute("maxlength");
+    const n = Array.from(ta.value || "").length;
+    let sayac = document.getElementById("msgSayac");
+    if (!L) { if (sayac) sayac.remove(); return; }
+    if (!sayac) {
+      sayac = document.createElement("span");
+      sayac.id = "msgSayac";
+      sayac.className = "msg-sayac";
+      ta.parentNode.appendChild(sayac);
+    }
+    sayac.textContent = n + "/" + L;
+    sayac.classList.toggle("dolu", n >= L);
+    sayac.classList.toggle("yaklas", n >= L - 10 && n < L);
+  }
+
   function autoGrow() {
     const ta = $("#msgInput");
     if (!ta) return;
@@ -158,11 +188,23 @@ const Composer = (() => {
     if (!ta) return;
 
     ta.addEventListener("input", () => {
+      const L = limit();
+      if (L) {
+        const arr = Array.from(ta.value);
+        if (arr.length > L) {
+          // Fazlasını kes (yapıştırma / uzun yazma) — imleci sona al
+          ta.value = arr.slice(0, L).join("");
+        }
+      }
       autoGrow();
+      sinirUygula();
       sendTyping();
       saveDraft();
       Mention.check();
     });
+
+    // yapıştırmada da kes
+    ta.addEventListener("paste", () => setTimeout(() => { if (limit()) { const a = Array.from(ta.value); if (a.length > limit()) ta.value = a.slice(0, limit()).join(""); sinirUygula(); } }, 0));
 
     ta.addEventListener("keydown", (e) => {
       // @ listesi açıkken ok tuşları / Enter / Tab / Escape listeye gider
@@ -179,6 +221,7 @@ const Composer = (() => {
       if (!e.target.closest("#mentionBox") && e.target.id !== "msgInput") Mention.close();
     });
 
+    sinirUygula();
     $("#btnSend").onclick = () => send();
 
     $("#replyCancel").onclick = () => { App.S.replyTo = null; $("#replyBar").hidden = true; };
@@ -187,6 +230,7 @@ const Composer = (() => {
       $("#editBar").hidden = true;
       $("#msgInput").value = Store.drafts[App.S.active] || "";
       autoGrow();
+      sinirUygula();
     };
 
     $("#btnFormat").onclick = () => {
@@ -364,7 +408,10 @@ const Composer = (() => {
   async function send() {
     const id = App.S.active;
     if (!id) return;
-    const text = normalizeMentions($("#msgInput").value.trim());
+    const text = kirp(normalizeMentions($("#msgInput").value.trim()));
+    if (!adminMi() && Array.from($("#msgInput").value.trim()).length > SINIR) {
+      toast("En fazla " + SINIR + " karakter yazabilirsin.", "err");
+    }
 
     if (App.S.editing) {
       if (!text) return;
@@ -519,5 +566,5 @@ const Composer = (() => {
     });
   }
 
-  return { bind, send, handleFile, shareLocation, pollDialog, autoGrow, wrap, toggleRec, stopRec, clearAttach, renderAttach };
+  return { bind, send, handleFile, shareLocation, pollDialog, autoGrow, wrap, toggleRec, stopRec, clearAttach, renderAttach, sinirUygula, SINIR };
 })();
