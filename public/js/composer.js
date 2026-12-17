@@ -4,7 +4,22 @@ const Composer = (() => {
 
   /* ---- mesaj karakter sınırı (admin muaf) ---- */
   const SINIR = 50;
-  function adminMi() { return !!(Store.me && Store.me.admin === true); }
+  // Admin miyim? Store.me.admin her zaman gelmeyebilir (eski oturum/eksik alan);
+  // o yüzden bir kez sunucuya da sorulur ve sonuç önbelleğe alınır.
+  let _adminCache = null;
+  function adminMi() {
+    if (_adminCache === true) return true;
+    if (Store.me && Store.me.admin === true) return true;
+    return false;
+  }
+  async function adminSor() {
+    try {
+      const r = await API.get("/api/admin/me");
+      _adminCache = !!(r && r.admin === true);
+    } catch (e) { _adminCache = false; }
+    sinirUygula();
+    return _adminCache;
+  }
   function limit() { return adminMi() ? 0 : SINIR; }   // 0 = sınırsız
   function kirp(t) {
     const L = limit();
@@ -20,7 +35,7 @@ const Composer = (() => {
     else ta.removeAttribute("maxlength");
     const n = Array.from(ta.value || "").length;
     let sayac = document.getElementById("msgSayac");
-    if (!L) { if (sayac) sayac.remove(); return; }
+    if (!L) { if (sayac && sayac.parentNode) sayac.parentNode.removeChild(sayac); return; }
     if (!sayac) {
       sayac = document.createElement("span");
       sayac.id = "msgSayac";
@@ -222,6 +237,7 @@ const Composer = (() => {
     });
 
     sinirUygula();
+    adminSor();   // admin miyim? (sınırsız yazabilsin)
     $("#btnSend").onclick = () => send();
 
     $("#replyCancel").onclick = () => { App.S.replyTo = null; $("#replyBar").hidden = true; };

@@ -29,6 +29,8 @@ const App = (() => {
     try {
       const { user } = await API.me();
       Store.me = user;
+      // Karakter sınırı Store.me'ye bağlı: profil geldikten sonra yeniden uygula.
+      try { if (window.Composer && Composer.sinirUygula) Composer.sinirUygula(); } catch (e) {}
     } catch (e) {
       // banlanmış hesap: sessizce login'e atma, sebebi göster
       if (e && e.status === 403) {
