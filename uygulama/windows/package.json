@@ -1,0 +1,43 @@
+{
+  "name": "hyk-windows",
+  "version": "1.0.0",
+  "description": "HYK Mesajlaşma — Windows uygulaması",
+  "main": "main.cjs",
+  "author": "HYK",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis --x64",
+    "build:portable": "electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "electron-store": "^8.2.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.hyk.messaging",
+    "productName": "HYK",
+    "copyright": "HYK",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.cjs", "preload.cjs", "sayfa/**", "build/icon.ico", "package.json"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "publisherName": "HYK"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HYK",
+      "artifactName": "HYK-Setup.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "protocols": [{ "name": "HYK", "schemes": ["web+hyk"] }]
+  }
+}

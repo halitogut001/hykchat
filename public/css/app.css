@@ -562,6 +562,13 @@ a:hover{text-decoration:underline}
 }
 .dropdown button:hover{background:var(--panel3)}
 .dropdown button.danger{color:var(--danger)}
+/* indirme / aydınlatma bağlantıları: butonlarla aynı görünüm */
+.dropdown a.menu-link{
+  display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border-radius:8px;
+  font-size:13px;text-align:left;color:var(--txt);text-decoration:none;
+}
+.dropdown a.menu-link:hover{background:var(--panel3)}
+.dropdown a.menu-link[hidden]{display:none}
 
 /* ---------- arama ekranı ---------- */
 .call-overlay{

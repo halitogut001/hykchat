@@ -322,6 +322,8 @@ const Panels = (() => {
 
     const mm = $("#mainMenu");
     if (mm) mm.onclick = (e) => {
+      /* indirme / aydınlatma bağlantıları: menüyü kapat, bağlantı kendisi çalışsın */
+      if (e.target.closest("a.menu-link")) { mm.hidden = true; return; }
       const b = e.target.closest("button");
       if (!b) return;
       mm.hidden = true;

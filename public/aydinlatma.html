@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HYK — Aydınlatma Metni ve Gizlilik</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
+<meta name="theme-color" content="#0b0d12">
+<style>
+:root{--bg:#080a0f;--card:#11141c;--bd:#1e2330;--tx:#e8ecf5;--dim:#9aa4b8;--acc:#6c8cff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+ padding:calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+.wrap{max-width:780px;margin:0 auto}
+h1{font-size:24px;margin:0 0 6px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:24px}
+h2{font-size:17px;margin:28px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--bd)}
+h3{font-size:15px;margin:18px 0 6px;color:#c9d4ea}
+p,li{color:#cfd6e4}
+ul{padding-left:20px}
+li{margin:5px 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin:14px 0}
+code{background:#0b0e15;border:1px solid var(--bd);border-radius:6px;padding:1px 6px;font-size:13px}
+a{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0}
+th,td{border:1px solid var(--bd);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#0e1219;color:#c9d4ea}
+.geri{display:inline-block;margin-bottom:16px;color:var(--dim);text-decoration:none;font-size:13px}
+@media(max-width:600px){h1{font-size:21px}body{font-size:14.5px}table{font-size:12.5px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="geri" href="/">← HYK'ye dön</a>
+<h1>Aydınlatma Metni ve Gizlilik Politikası</h1>
+<div class="sub">Son güncelleme: 17 Aralık 2026 · Sürüm 1.0 · Web, Windows ve Android uygulamaları için geçerlidir</div>
+
+<p>Bu metin, <strong>HYK Mesajlaşma</strong> hizmetini (bundan sonra "HYK") kullanırken kişisel verilerinizin
+nasıl işlendiğini, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") m.10 ve GDPR m.13 uyarınca açıklar.</p>
+
+<h2>1. Veri sorumlusu</h2>
+<div class="card">
+<p>Veri sorumlusu: <strong>HYK Mesajlaşma</strong><br>
+İletişim: <a href="/contact.html">İletişim sayfası</a><br>
+Uygulama adresi: <code>https://hyk.onrender.com</code></p>
+</div>
+
+<h2>2. Hangi veriler işlenir?</h2>
+<table>
+<tr><th>Veri</th><th>Amaç</th><th>Hukuki sebep</th></tr>
+<tr><td>Kullanıcı adı, takma ad, e-posta, şifre (hash)</td><td>Hesap oluşturma, giriş, kimlik doğrulama</td><td>Sözleşmenin kurulması (KVKK m.5/2-c)</td></tr>
+<tr><td>Mesajlar, dosyalar, sesli mesajlar, arama kayıtları</td><td>Mesajlaşma hizmetinin sunulması</td><td>Sözleşmenin ifası (m.5/2-c)</td></tr>
+<tr><td>Profil fotoğrafı, biyografi, konum (isteğe bağlı)</td><td>Profilin gösterilmesi, konum paylaşımı</td><td>Açık rıza (m.5/1) — yalnız siz eklerseniz</td></tr>
+<tr><td>Cihaz bildirim kimliği (push endpoint), cihaz türü, tarayıcı bilgisi</td><td>Bildirim gönderme, aktif cihaz listesi</td><td>Açık rıza (m.5/1) — bildirime izin verdiğinizde</td></tr>
+<tr><td>IP adresi, oturum bilgisi, son görülme</td><td>Güvenlik, oturum yönetimi, kötüye kullanımın önlenmesi</td><td>Meşru menfaat (m.5/2-f)</td></tr>
+<tr><td>Kamera ve mikrofon akışı</td><td>Sesli/görüntülü arama</td><td>Açık rıza (m.5/1) — arama başlattığınızda</td></tr>
+</table>
+
+<h2>3. Uygulamaların istediği izinler ve nedenleri</h2>
+
+<h3>3.1 Windows uygulaması</h3>
+<ul>
+<li><strong>Bildirimler:</strong> Yeni mesaj ve gelen arama bildirimi göstermek için. Windows Ayarlar → Bildirimler'den kapatılabilir.</li>
+<li><strong>Sistem tepsisi:</strong> Pencere kapandığında uygulamanın arka planda çalışmaya devam etmesi için.</li>
+<li><strong>Başlangıçta çalıştırma:</strong> Windows açıldığında otomatik başlama. Ayarlar'dan kapatılabilir; kayıt defterine <code>HKCU\...\Run</code> anahtarı yazılır.</li>
+<li><strong>Kamera / mikrofon:</strong> Yalnızca arama sırasında. Windows gizlilik ayarlarından izin verilir.</li>
+<li><strong>Global kısayollar:</strong> Ctrl+K (sohbet arama), Ctrl+Enter (gönder). İşletim sistemi düzeyinde kayıtlıdır.</li>
+</ul>
+
+<h3>3.2 Android uygulaması</h3>
+<ul>
+<li><strong>POST_NOTIFICATIONS (Android 13+):</strong> Mesaj ve arama bildirimi için.</li>
+<li><strong>USE_FULL_SCREEN_INTENT:</strong> Telefon kilitliyken gelen arama ekranını tam ekran açmak için.</li>
+<li><strong>CAMERA / RECORD_AUDIO:</strong> Yalnızca arama sırasında; kullanım anında sorulur.</li>
+<li><strong>READ_MEDIA_IMAGES / READ_MEDIA_VIDEO:</strong> Galeriden fotoğraf/video seçip göndermek için.</li>
+<li><strong>POST_NOTIFICATIONS + SYSTEM_ALERT_WINDOW:</strong> Baloncuk (bubble) sohbet penceresi için.</li>
+<li><strong>USE_BIOMETRIC:</strong> Parmak izi / yüz ile uygulama kilidi. Veri cihazda kalır, sunucuya gitmez.</li>
+<li><strong>FOREGROUND_SERVICE:</strong> Bağlantı koptuğunda yeniden bağlanma ve arama bildirimi için.</li>
+<li><strong>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS:</strong> Pil optimizasyonu bildirimleri geciktirmesin diye önerilir; reddedilebilir.</li>
+</ul>
+
+<h3>3.3 Web sitesi</h3>
+<ul>
+<li><strong>Bildirim izni:</strong> Yalnızca "Masaüstü bildirimi" ayarını açtığınızda sorulur.</li>
+<li><strong>Konum:</strong> Yalnızca konum gönderme düğmesine bastığınızda; izin vermezseniz çalışmaz, başka bir şey etkilenmez.</li>
+</ul>
+
+<h2>4. Bildirim altyapısı (push)</h2>
+<div class="card">
+<p>Bildirimler <strong>Web Push (VAPID / RFC 8292)</strong> standardıyla gönderilir. Mesaj içeriği cihazınıza
+şifreli olarak iletilir; aracı push servisi (ör. tarayıcı üreticisinin servisi) içeriği okuyamaz.</p>
+<p>Bildirim göndermek için sunucuda saklanan bilgi: <em>push endpoint adresi</em>, <em>şifreleme anahtarları</em>
+ve <em>cihaz türü</em>. Bildirimleri kapatırsanız bu kayıt silinir.</p>
+<p>Bildirim <strong>yalnızca sizin hesabınıza</strong> gönderilir. Başka bir kullanıcıya ait bildirim gönderilmez.</p>
+</div>
+
+<h2>5. Verilerin saklandığı yer ve süre</h2>
+<ul>
+<li>Veritabanı: <strong>Supabase (PostgreSQL)</strong> — sunucu tarafında barındırılır.</li>
+<li>Medya dosyaları: sunucunun <code>data/media</code> klasörü.</li>
+<li>Mesajlar siz silene kadar saklanır; hesabınızı silerseniz mesajlarınız ve dosyalarınız silinir.</li>
+<li>Push abonelik kayıtları: bildirimi kapatana veya çıkış yapana kadar.</li>
+<li>Oturum kayıtları: oturum süresi dolana kadar (en fazla 1 yıl).</li>
+</ul>
+
+<h2>6. Aktarım</h2>
+<p>Verileriniz reklam amacıyla üçüncü kişilerle paylaşılmaz, satılmaz. Yalnızca hizmetin çalışması için
+zorunlu altyapı sağlayıcıları (barındırma, veritabanı, push servisi, e-posta gönderimi) kullanılır.
+Yurt dışına aktarım, bu sağlayıcıların sunucularının bulunduğu ülkelerde gerçekleşebilir.</p>
+
+<h2>7. Haklarınız (KVKK m.11)</h2>
+<ul>
+<li>Kişisel verilerinizin işlenip işlenmediğini öğrenme,</li>
+<li>İşlenmişse buna ilişkin bilgi talep etme,</li>
+<li>İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme,</li>
+<li>Yurt içinde/yurt dışında aktarıldığı üçüncü kişileri bilme,</li>
+<li>Eksik veya yanlış işlenmişse düzeltilmesini isteme,</li>
+<li>Silinmesini veya yok edilmesini isteme,</li>
+<li>İtiraz etme ve zararın giderilmesini talep etme.</li>
+</ul>
+<p>Hesabınızı Ayarlar sayfasından silebilirsiniz; verileriniz kalıcı olarak kaldırılır.</p>
+
+<h2>8. Çocukların verileri</h2>
+<p>HYK 13 yaşından küçüklerin kullanımına yönelik değildir. Böyle bir hesap tespit edilirse kapatılır.</p>
+
+<h2>9. Çerezler ve yerel depolama</h2>
+<p>HYK çerez kullanmaz. Tarayıcıda/uygulamada <code>localStorage</code> üzerinden şunlar saklanır:
+oturum belirteci, tema ve bildirim tercihleri, arama kaydı, taslak mesajlar. Bunlar cihazınızdan çıkmaz
+(oturum belirteci hariç) ve uygulama verilerini temizleyerek silinebilir.</p>
+
+<h2>10. Değişiklikler</h2>
+<p>Bu metin güncellenirse sayfanın başındaki "Son güncelleme" tarihi değişir. Önemli değişikliklerde
+uygulama içinde bildirim gösterilir.</p>
+
+<div class="card">
+<p><strong>Özet:</strong> Verileriniz yalnızca mesajlaşma hizmetini sunmak için işlenir, satılmaz,
+reklam için kullanılmaz. Bildirim, kamera, mikrofon ve konum izinleri yalnızca ilgili özelliği
+kullandığınızda ve sizin onayınızla istenir; hepsi ayrı ayrı kapatılabilir.</p>
+</div>
+</div>
+</body>
+</html>

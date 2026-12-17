@@ -25,6 +25,7 @@ const agentRoutes = require("./lib/routes/agent.cjs");
 const bugRoutes = require("./lib/routes/bugs.cjs");
 const bakimRoutes = require("./lib/routes/bakim.cjs");
 const adminRoutes = require("./lib/routes/admin.cjs");
+const pushRoutes = require("./lib/routes/push.cjs");
 
 const PORT = parseInt(process.env.PORT || "5177", 10);
 const ROOT = __dirname;
@@ -125,6 +126,16 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { ok: true, users: db.users.length, chats: db.chats.length, messages: db.messages.length, online: require("./lib/realtime.cjs").onlineUsers().length, ts: Date.now() });
       }
 
+      // indirme bilgisi (uygulamalar): giriş GEREKMEZ, herkes görebilir
+      if (p.startsWith("/api/download")) {
+        const D = require("./lib/downloads.cjs");
+        const tur = p.replace("/api/download", "").replace(/^\//, "") || "all";
+        if (tur === "all") return json(res, 200, { windows: D.bilgi("windows"), android: D.bilgi("android") });
+        const b = D.bilgi(tur);
+        if (!b) return json(res, 404, { error: "Bilinmeyen platform." });
+        return json(res, 200, b);
+      }
+
       // canlı akış (SSE) — kendi cevabını yazar
       if (p === "/api/events") {
         const handled = await liveRoutes.handle(req, res, p, url);
@@ -135,6 +146,13 @@ const server = http.createServer(async (req, res) => {
 
       // sıra önemli: canlı akış modülü en sonda değil, ama SSE dalını yukarıda
       // hallettik; burada bir modül null dönerse sıradakine geçilir.
+      // ---- uygulama (push) uçları: auth sonrası ----
+      if (p.startsWith("/api/push/") || p === "/api/devices" || p === "/api/devices/remove") {
+        const out = await pushRoutes(p, req, res, { db: load(), save: require("./lib/db.cjs").save, saveNowAsync: require("./lib/db.cjs").saveNowAsync });
+        if (out !== false && out !== undefined) return;
+        if (res.headersSent) return;
+      }
+
       const mods = [bakimRoutes, agentRoutes, adminRoutes, bugRoutes, authRoutes, chatRoutes, liveRoutes];
       for (let i = 0; i < mods.length; i++) {
         const out = await mods[i].handle(req, res, p, url);
@@ -142,6 +160,26 @@ const server = http.createServer(async (req, res) => {
         if (res.headersSent) return;
       }
       return json(res, 404, { error: "Bilinmeyen uç: " + p });
+    }
+
+    /* ---- uygulama indirme dosyaları (/indir/HYK-Setup.exe, /indir/HYK.apk) ---- */
+    if (p.startsWith("/indir/")) {
+      const D = require("./lib/downloads.cjs");
+      const ad = path.basename(p);
+      const tam = path.join(D.KLASOR, ad);
+      if (!fs.existsSync(tam)) return json(res, 404, { error: "Dosya henüz yayınlanmadı." });
+      const st = fs.statSync(tam);
+      const tip = ad.endsWith(".apk") ? "application/vnd.android.package-archive"
+        : ad.endsWith(".exe") ? "application/vnd.microsoft.portable-executable"
+        : "application/octet-stream";
+      res.writeHead(200, {
+        "Content-Type": tip,
+        "Content-Length": st.size,
+        "Content-Disposition": 'attachment; filename="' + ad + '"',
+        "Cache-Control": "public, max-age=600",
+        "Access-Control-Allow-Origin": "*",
+      });
+      return fs.createReadStream(tam).pipe(res);
     }
 
     /* ---- statik ---- */

@@ -1,4 +1,95 @@
 /* public/js/app.js — arayüzün beyni (bölüm 1: durum, başlat, sohbet listesi) */
+
+/* ---- Uygulama (PWA) altyapısı: service worker + push aboneliği ----
+   Web, Windows (kurulu uygulama) ve Android (kurulu uygulama) AYNI kodu kullanır.
+   Tarayıcı desteklemiyorsa sessizce atlanır; mevcut akış bozulmaz. */
+const PWA = (() => {
+  let kayit = null;
+
+  async function kaydet() {
+    if (!("serviceWorker" in navigator)) return null;
+    try {
+      kayit = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      return kayit;
+    } catch (e) { return null; }
+  }
+
+  /* VAPID anahtarını base64url -> Uint8Array */
+  function anahtarCevir(b64) {
+    const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+    const s = (b64 + pad).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = atob(s);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function destekliMi() {
+    return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  }
+
+  /* Kullanıcı izin verdiyse push aboneliğini sunucuya yaz */
+  async function aboneOl(sessizce) {
+    if (!destekliMi()) return { ok: false, sebep: "desteklenmiyor" };
+    try {
+      const izin = Notification.permission === "granted"
+        ? "granted"
+        : (sessizce ? Notification.permission : await Notification.requestPermission());
+      if (izin !== "granted") return { ok: false, sebep: "izin-yok" };
+
+      const k = await API.pushKey();
+      if (!k || !k.key) return { ok: false, sebep: "sunucu-anahtari-yok" };
+
+      const reg = kayit || await kaydet();
+      if (!reg) return { ok: false, sebep: "sw-yok" };
+      await navigator.serviceWorker.ready;
+
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: anahtarCevir(k.key)
+        });
+      }
+      await API.pushSubscribe(sub.toJSON());
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, sebep: String(e && e.message || e) };
+    }
+  }
+
+  async function abonelikSil() {
+    try {
+      const reg = kayit || await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { await API.pushUnsubscribe(sub.endpoint); await sub.unsubscribe(); }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* Uygulama simgesinde okunmamış sayısı (Badging API — Windows/Android) */
+  function rozet(n) {
+    try {
+      if (n > 0 && navigator.setAppBadge) navigator.setAppBadge(n);
+      else if (navigator.clearAppBadge) navigator.clearAppBadge();
+    } catch (e) {}
+    try { if (n > 0 && navigator.setClientBadge) navigator.setClientBadge(n); } catch (e) {}
+  }
+
+  /* SW'den gelen "bildirime tıklandı" mesajı */
+  function dinle(openChat, startCall) {
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.addEventListener("message", (e) => {
+      const d = e.data && e.data.data;
+      if (!d) return;
+      if (d.kind === "call" && typeof startCall === "function") startCall(d);
+      else if (d.chat && typeof openChat === "function") openChat(d.chat);
+    });
+  }
+
+  return { kaydet, aboneOl, abonelikSil, rozet, dinle, destekliMi };
+})();
+
 const App = (() => {
   const { $, el, esc, toast, modal, confirm, prompt, copy } = UI;
 
@@ -88,6 +179,33 @@ const App = (() => {
     Live.connect();
 
     await loadChats();
+    /* ---- Uygulama altyapısı: SW kaydı, push, rozet, bildirime tıklama ---- */
+    try {
+      PWA.kaydet().then(() => {
+        PWA.dinle(openChat, (d) => { if (window.Calls && Calls.gelenArama) Calls.gelenArama(d); });
+        // Masaüstü bildirimi açıksa push aboneliğini sessizce tazele
+        if (Store.prefs.desktopNotif && Notification.permission === "granted") PWA.aboneOl(true);
+      });
+      PWA.rozet(S.unread || 0);
+      /* ≡ menüsündeki indirme bağlantısı: platforma göre .exe / .apk */
+      fetch("/api/download/all", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+        const a = document.getElementById("menuIndir");
+        const ad = document.getElementById("menuIndirAd");
+        if (!a) return;
+        const mobil = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+        const k = mobil ? d.android : d.windows;
+        if (k && k.hazir) {
+          a.href = k.url;
+          a.setAttribute("download", k.dosya);
+          if (ad) ad.textContent = mobil ? "Android uygulamasını indir (.apk)" : "Windows uygulamasını indir (.exe)";
+          a.hidden = false;
+        }
+      }).catch(() => {});
+      // URL'den derin bağlantı: ?chat=... (bildirime tıklama, kısayol, Android app link)
+      const q = new URLSearchParams(location.search);
+      const hedefChat = q.get("chat");
+      if (hedefChat) setTimeout(() => openChat(hedefChat), 400);
+    } catch (e) {}
     API.drafts().then((d) => { Store.drafts = d.drafts || {}; }).catch(() => {});
     API.stars().then((d) => { Store.starred = d.messages || []; }).catch(() => {});
     setInterval(updateTitle, 3000);
@@ -204,6 +322,8 @@ const App = (() => {
     S.unread = Store.chats.reduce((a, c) => a + (c.archived || c.muted ? 0 : c.unread || 0), 0);
     const cur = S.active ? (Store.chats.find((c) => c.id === S.active) || {}).name : "";
     document.title = (S.unread ? "(" + S.unread + ") " : "") + (cur ? cur + " — " : "") + "HYK";
+    /* Windows görev çubuğu / Android uygulama simgesi rozeti */
+    try { PWA.rozet(S.unread); } catch (e) {}
   }
 
   /* ---------- SOHBET AÇ ---------- */

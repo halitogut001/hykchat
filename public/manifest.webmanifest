@@ -1,1 +1,107 @@
-{"name":"HYK Mesajlaşma","short_name":"HYK","description":"HYK — hızlı, sade ve güvenli mesajlaşma.","start_url":"/","scope":"/","display":"standalone","orientation":"portrait","background_color":"#080a0f","theme_color":"#0b0d12","lang":"tr","icons":[{"src":"/img/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"},{"src":"/img/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"/img/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+"name": "HYK Mesajlaşma",
+"short_name": "HYK",
+"description": "HYK — hızlı, sade ve güvenli mesajlaşma.",
+"start_url": "/",
+"scope": "/",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#080a0f",
+"theme_color": "#0b0d12",
+"lang": "tr",
+"icons": [
+{
+"src": "/img/icon.svg",
+"sizes": "any",
+"type": "image/svg+xml",
+"purpose": "any"
+},
+{
+"src": "/img/icon-192.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any maskable"
+},
+{
+"src": "/img/icon-512.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
+}
+],
+"id": "/",
+"display_override": [
+"window-controls-overlay",
+"standalone",
+"minimal-ui"
+],
+"categories": [
+"social",
+"communication"
+],
+"prefer_related_applications": false,
+"dir": "ltr",
+"shortcuts": [
+{
+"name": "Yeni sohbet",
+"short_name": "Yeni",
+"url": "/?action=new",
+"icons": [
+{
+"src": "/img/icon-192.png",
+"sizes": "192x192"
+}
+]
+},
+{
+"name": "Aramalar",
+"short_name": "Arama",
+"url": "/?action=calls",
+"icons": [
+{
+"src": "/img/icon-192.png",
+"sizes": "192x192"
+}
+]
+},
+{
+"name": "Ayarlar",
+"short_name": "Ayarlar",
+"url": "/settings.html",
+"icons": [
+{
+"src": "/img/icon-192.png",
+"sizes": "192x192"
+}
+]
+}
+],
+"share_target": {
+"action": "/share.html",
+"method": "GET",
+"enctype": "application/x-www-form-urlencoded",
+"params": {
+"title": "title",
+"text": "text",
+"url": "url",
+"files": [
+{
+"name": "media",
+"accept": [
+"image/*",
+"video/*"
+]
+}
+]
+}
+},
+"protocol_handlers": [
+{
+"protocol": "web+hyk",
+"url": "/?deep=%s"
+}
+],
+"launch_handler": {
+"client_mode": "focus-existing"
+}
+}

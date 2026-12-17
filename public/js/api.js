@@ -83,5 +83,13 @@ const API = (() => {
     summary: (id, sentences) => call("POST", `/api/chats/${id}/summary`, { sentences }),
     chatSettings: (id, b) => call("POST", `/api/chats/${id}/settings`, b),
     botSend: (id, text) => call("POST", `/api/chats/${id}/bot/send`, { text }),
+
+    // ---- uygulama (push) ----
+    pushKey: () => call("GET", "/api/push/key"),
+    pushSubscribe: (sub) => call("POST", "/api/push/subscribe", sub),
+    pushUnsubscribe: (endpoint) => call("POST", "/api/push/unsubscribe", { endpoint }),
+    pushTest: () => call("POST", "/api/push/test", {}),
+    cihazlar: () => call("GET", "/api/devices"),
+    cihazSil: (id) => call("POST", "/api/devices/remove", { id }),
   };
 })();

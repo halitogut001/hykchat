@@ -431,10 +431,47 @@
       </div>
 
     </div>
+
+    <!-- ===== UYGULAMA İNDİRME (mobilde APK, PC'de EXE) ===== -->
+    <div class="indir-kutu" id="indirKutu">
+      <a class="indir-btn" id="indirMobil" href="/indir/HYK.apk" download hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+        <span>Android uygulamasını indir <em>.apk</em></span>
+      </a>
+      <a class="indir-btn" id="indirPc" href="/indir/HYK-Setup.exe" download hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+        <span>Windows uygulamasını indir <em>.exe</em></span>
+      </a>
+      <div class="indir-not"><a href="/aydinlatma.html">Aydınlatma metni ve izinler</a></div>
+    </div>
   </section>
 </div>
 
 <div class="toast" id="toast"></div>
+
+<script>
+/* Uygulama indirme: mobilde APK, PC'de EXE. Dosya yayınlanmadıysa buton gizlenir. */
+(async function(){
+  const ua = navigator.userAgent || "";
+  const mobil = /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua);
+  const a = document.getElementById("indirMobil"), b = document.getElementById("indirPc");
+  function goster(el, hazir){
+    if (!el) return;
+    if (hazir) el.hidden = false;
+  }
+  try {
+    const r = await fetch("/api/download/all", { cache: "no-store" });
+    const d = await r.json();
+    if (mobil) goster(a, d.android && d.android.hazir);
+    else goster(b, d.windows && d.windows.hazir);
+  } catch (e) {}
+  /* iOS: APK kurulamaz, kısa bilgi */
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    const n = document.querySelector(".indir-not");
+    if (n) n.innerHTML = "iPhone için uygulama henüz yok · <a href='/aydinlatma.html'>Aydınlatma metni</a>";
+  }
+})();
+</script>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -756,6 +793,24 @@ $("codeInput").addEventListener("input", () => {
     box-shadow:0 12px 34px rgba(0,0,0,.5);
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ---- uygulama indirme ---- */
+  .indir-kutu{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .indir-btn{display:flex;align-items:center;justify-content:center;gap:9px;
+    padding:13px 18px;border-radius:13px;text-decoration:none;font-size:14px;font-weight:600;
+    background:#151b27;border:1px solid #263042;color:#dbe3f2;transition:.18s;
+    -webkit-tap-highlight-color:transparent}
+  .indir-btn:hover{background:#1b2331;border-color:#35435c;transform:translateY(-1px)}
+  .indir-btn:active{transform:translateY(0)}
+  .indir-btn em{font-style:normal;color:#8fa0bd;font-weight:500}
+  .indir-btn svg{color:#6c8cff;flex:none}
+  .indir-not{text-align:center;font-size:12px;margin-top:2px}
+  .indir-not a{color:#7d8aa3;text-decoration:none}
+  .indir-not a:hover{color:#a9b6cc;text-decoration:underline}
+  @media(max-width:900px){
+    .indir-kutu{margin-top:12px}
+    .indir-btn{padding:15px 18px;font-size:14.5px;min-height:50px}
+  }
 </style>
 </body>
 </html>
