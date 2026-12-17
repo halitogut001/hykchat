@@ -16,6 +16,26 @@ const Panels = (() => {
     });
     emojiGroup(EmojiData.groups[0]);
 
+    /* ---- MOBİL: ＋ butonu → ekleme sayfası ---- */
+    const pb = $("#btnPlus");
+    if (pb) pb.onclick = (e) => {
+      e.stopPropagation();
+      const pn = $("#plusPanel");
+      if (pn) pn.hidden = !pn.hidden;
+    };
+    const pp = $("#plusPanel");
+    if (pp) pp.onclick = (e) => {
+      const b = e.target.closest("[data-plus]");
+      if (!b) return;
+      pp.hidden = true;
+      const t = b.dataset.plus;
+      if (t === "attach") $("#btnAttach").click();
+      else if (t === "emoji") $("#btnEmoji").click();
+      else if (t === "gif") $("#btnGif").click();
+      else if (t === "mic") $("#btnMic").click();
+      else if (t === "location") $("#btnLocation").click();
+    };
+
     $("#btnEmoji").onclick = () => toggle("emojiPanel");
     $("#btnGif").onclick = () => { toggle("gifPanel"); stickers(); };
     $("#btnAttach").onclick = () => toggle("attachPanel");
@@ -65,8 +85,8 @@ const Panels = (() => {
     }, 400);
 
     document.addEventListener("click", (e) => {
-      if (e.target.closest(".panel") || e.target.closest("#btnEmoji") || e.target.closest("#btnGif") || e.target.closest("#btnAttach")) return;
-      ["emojiPanel", "gifPanel", "attachPanel"].forEach((p) => { const n = document.getElementById(p); if (n) n.hidden = true; });
+      if (e.target.closest(".panel") || e.target.closest("#btnEmoji") || e.target.closest("#btnGif") || e.target.closest("#btnAttach") || e.target.closest("#btnPlus")) return;
+      ["emojiPanel", "gifPanel", "attachPanel", "plusPanel"].forEach((p) => { const n = document.getElementById(p); if (n) n.hidden = true; });
     });
   }
 
@@ -693,6 +713,11 @@ const Panels = (() => {
       return addMemberDlg(c);
     }
     if (a === "groupinfo") return openInfo();
+    // ---- MOBİL: başlıktaki 4 buton ⋮ menüsüne taşındı ----
+    if (a === "m-call") { const x = $("#btnCallAudio"); if (x) x.click(); return; }
+    if (a === "m-vcall") { const x = $("#btnCallVideo"); if (x) x.click(); return; }
+    if (a === "m-calllog") { const x = $("#btnCallLog"); if (x) x.click(); return; }
+    if (a === "m-search") { const x = $("#btnChatSearch"); if (x) x.click(); return; }
     if (a === "search") { const cs = $("#btnChatSearch"); if (cs) cs.click(); return; }
     if (a === "select") { toggleSelectMode(true); return; }
     if (a === "mute") {

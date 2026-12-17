@@ -65,6 +65,17 @@ const App = (() => {
       const gb = $("#btnBack");
       if (gb) gb.onclick = () => { closeChat(); };
     } catch (e) {}
+    // Mobil: ⋮ (ana menü) düğmesi de paneli kapatabilsin — aynı düğmeye tekrar basınca kapansın
+    try {
+      const mb = $("#btnMenu");
+      if (mb && !mb.dataset.mobilBagli) {
+        mb.dataset.mobilBagli = "1";
+        mb.addEventListener("click", () => {
+          const m = $("#mainMenu");
+          if (m) m.hidden = !m.hidden;
+        });
+      }
+    } catch (e) {}
     bagla("Panels.bind", () => Panels.bind());
     bagla("Calls.bind", () => Calls.bind());
     console.log("[HYK] bağlamalar tamam — Kişi ara hazır:", typeof window.Panels_AcKisiAra === "function");

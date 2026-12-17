@@ -45,6 +45,38 @@
   .pp-bio{font-size:14px;line-height:1.6;color:var(--txt);white-space:pre-wrap}
   label{display:block;font-size:12px;color:var(--dim);margin:14px 0 5px;font-weight:600}
   .row{display:flex;gap:10px;flex-wrap:wrap}
+  /* --- mobil profil: başlık alta, butonlar satıra, çentik güvenliği --- */
+  @media (max-width:900px){
+    .pp-cover{height:130px;padding-top:env(safe-area-inset-top)}
+    .pp-close{top:calc(12px + env(safe-area-inset-top));left:12px;width:40px;height:40px}
+    .pp-body{padding:0 14px calc(40px + env(safe-area-inset-bottom))}
+    .pp-head{flex-wrap:wrap;align-items:center;gap:12px;margin-top:-46px}
+    .pp-avatar{width:92px;height:92px;inline-size:92px;block-size:92px;font-size:32px}
+    .pp-avatar-edit{width:30px;height:30px}
+    .pp-head-text{flex:1 1 calc(100% - 108px);min-width:0;padding-bottom:0}
+    .pp-nick{font-size:19px}
+    .pp-user{font-size:12.5px}
+    /* butonlar avatarın altında tam satır — üst üste binmez */
+    .pp-head > .row{flex:1 1 100%;order:3;margin-top:2px}
+    .pp-head > .row .pp-btn{flex:1 1 auto;min-height:44px;justify-content:center;text-align:center}
+    .pp-tabs{gap:0;margin-bottom:14px}
+    .pp-tab{flex:1 1 0;padding:11px 6px;font-size:13px;text-align:center}
+    .pp-card{padding:14px 14px;border-radius:14px}
+    .pp-card h4{font-size:12px;margin-bottom:10px}
+    .pp-row{padding:10px 0;font-size:13.5px;gap:10px}
+    .pp-row .v{min-width:0}
+    .pp-bio{font-size:13.5px}
+    .inp{font-size:16px}
+    .row{gap:8px}
+  }
+  @media (max-width:390px){
+    .pp-cover{height:112px}
+    .pp-avatar{width:80px;height:80px;inline-size:80px;block-size:80px;font-size:28px}
+    .pp-nick{font-size:17px}
+    .pp-tab{font-size:12px;padding:10px 4px}
+    .pp-row{flex-wrap:wrap;gap:2px}
+    .pp-row .v{text-align:left;flex:1 1 100%}
+  }
 </style></head><body>
 <div class="profile-page">
   <div class="pp-cover">

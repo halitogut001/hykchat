@@ -90,10 +90,11 @@
           </div>
         </div>
         <div class="chat-head-actions">
-          <button class="icon-btn" id="btnCallAudio" title="Sesli ara">📞</button>
-          <button class="icon-btn" id="btnCallVideo" title="Görüntülü ara">🎥</button>
-          <button class="icon-btn" id="btnCallLog" title="Arama geçmişi">📋</button>
-          <button class="icon-btn" id="btnChatSearch" title="Sohbette ara">🔍</button>
+          <!-- Mobilde bu 4 buton ⋮ menüsüne taşınır (masaüstünde yerinde durur) -->
+          <button class="icon-btn ch-extra" id="btnCallAudio" title="Sesli ara">📞</button>
+          <button class="icon-btn ch-extra" id="btnCallVideo" title="Görüntülü ara">🎥</button>
+          <button class="icon-btn ch-extra" id="btnCallLog" title="Arama geçmişi">📋</button>
+          <button class="icon-btn ch-extra" id="btnChatSearch" title="Sohbette ara">🔍</button>
           <button class="icon-btn" id="btnChatInfo" title="Sohbet bilgisi"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></button>
         </div>
       </header>
@@ -149,6 +150,9 @@
 
           <textarea class="msg-input" id="msgInput" rows="1" placeholder="Mesaj yaz…"></textarea>
 
+          <!-- MOBİL: 4 ekleme butonunu tek ＋ altında toplar (masaüstünde gizli) -->
+          <button class="icon-btn plus-btn" id="btnPlus" title="Ekle">＋</button>
+
           <button class="icon-btn fmt-toggle" id="btnFormat" title="Biçimlendir">A</button>
           <button class="send-btn" id="btnSend" title="Gönder">➤</button>
         </div>
@@ -177,6 +181,12 @@
   <!-- ---------- SAĞ: sohbet bilgisi ---------- -->
   <!-- ============ SOHBET MENÜSÜ (⋮) ============ -->
   <div class="chat-menu" id="chatMenu" hidden>
+    <!-- MOBİL: başlıktaki 4 buton buraya taşındı (masaüstünde gizli) -->
+    <button data-cm="m-call" class="cm-mobil">📞 Sesli ara</button>
+    <button data-cm="m-vcall" class="cm-mobil">🎥 Görüntülü ara</button>
+    <button data-cm="m-calllog" class="cm-mobil">📋 Arama geçmişi</button>
+    <button data-cm="m-search" class="cm-mobil">🔍 Sohbette ara</button>
+    <div class="cm-sep cm-mobil"></div>
     <button data-cm="addmember"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M19 6v6M16 9h6"/></svg>Üye ekle</button>
     <button data-cm="groupinfo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".9" fill="currentColor"/></svg>Grup bilgisi</button>
     <button data-cm="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Ara</button>
@@ -191,6 +201,23 @@
     <div class="cm-sep"></div>
     <button data-cm="clear" class="danger"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>Sohbeti temizle</button>
     <button data-cm="leave" class="danger"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h8"/><path d="M17 8l4 4-4 4"/><path d="M21 12H10"/></svg>Gruptan çık</button>
+  </div>
+
+  <!-- MOBİL: ＋ butonunun açtığı ekleme sayfası -->
+  <div class="panel mobil-plus" id="plusPanel" hidden>
+    <div class="panel-head">
+      <b>Ekle</b>
+      <button class="icon-btn" data-close-panel="plusPanel">✕</button>
+    </div>
+    <div class="panel-body">
+      <div class="plus-grid">
+        <button data-plus="attach">📎<span>Dosya</span></button>
+        <button data-plus="emoji">😊<span>Emoji</span></button>
+        <button data-plus="gif">🎁<span>GIF</span></button>
+        <button data-plus="mic">🎤<span>Sesli</span></button>
+        <button data-plus="location">📍<span>Konum</span></button>
+      </div>
+    </div>
   </div>
 
   <aside class="info-pane" id="infoPane" hidden>
