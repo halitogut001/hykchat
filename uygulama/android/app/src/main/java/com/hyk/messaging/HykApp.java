@@ -54,7 +54,8 @@ public class HykApp extends Application {
             c.sendBroadcast(i);
         } catch (Exception ignored) {}
         try {
-            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            android.app.NotificationManager nm =
+                (android.app.NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.setBadgeNumber(sayi);
         } catch (Throwable ignored) {}
     }
