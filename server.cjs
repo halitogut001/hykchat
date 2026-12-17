@@ -213,6 +213,15 @@ const server = http.createServer(async (req, res) => {
 
 /* ---------- başlat ---------- */
 (async () => {
+  // İndirilebilir dosyaların parçalarını birleştir (HYK-Setup.exe 24MB x 4)
+  try {
+    const s = require("./public/indir/birlestir.cjs")();
+    if (s.birlestirildi) console.log(`[indir] HYK-Setup.exe birleştirildi (${s.parca} parça, ${(s.boyut/1048576).toFixed(1)} MB)`);
+    else console.log(`[indir] ${s.sebep}`);
+  } catch (e) {
+    console.error("[indir] birleştirme hatası:", e.message);
+  }
+
   // Supabase bağlıysa önce buluttan gerçek veriyi çek
   await loadRemote();
   seed();
