@@ -53,11 +53,6 @@ public class HykApp extends Application {
             i.putExtra("badge_count_class_name", MainActivity.class.getName());
             c.sendBroadcast(i);
         } catch (Exception ignored) {}
-        try {
-            android.app.NotificationManager nm =
-                (android.app.NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
-            if (nm != null) nm.setBadgeNumber(sayi);
-        } catch (Throwable ignored) {}
     }
 
     /** Kişiye özel / genel bildirim ayarları. */

@@ -28,7 +28,7 @@ public class YanitReceiver extends BroadcastReceiver {
 
         String chat = i.getStringExtra("chat");
         String token = HykApp.ayar(c).getString("token", "");
-        String govde = "{\"chat\":" + JSON.stringify(chat) + ",\"text\":" + JSON.stringify(metin.toString()) + "}";
+        String govde = "{\"chat\":" + JSON_STRING(chat) + ",\"text\":" + JSON_STRING(metin.toString()) + "}";
 
         new Thread(() -> {
             try {
