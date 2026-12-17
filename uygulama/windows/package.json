@@ -21,10 +21,26 @@
     "appId": "com.hyk.messaging",
     "productName": "HYK",
     "copyright": "HYK",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.cjs", "preload.cjs", "sayfa/**", "build/icon.ico", "package.json"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "sayfa/**",
+      "build/icon.ico",
+      "package.json"
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.ico",
       "publisherName": "HYK"
     },
@@ -38,6 +54,18 @@
       "artifactName": "HYK-Setup.${ext}",
       "deleteAppDataOnUninstall": false
     },
-    "protocols": [{ "name": "HYK", "schemes": ["web+hyk"] }]
+    "protocols": [
+      {
+        "name": "HYK",
+        "schemes": [
+          "web+hyk"
+        ]
+      }
+    ],
+    "publish": null
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/halitogut001/hykchat.git"
   }
 }
