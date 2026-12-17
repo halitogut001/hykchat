@@ -956,7 +956,9 @@ a:hover{text-decoration:underline}
   #btnAttach,#btnEmoji,#btnGif,#btnMic,#btnLocation{display:none}
   .plus-btn{display:grid;width:40px;height:40px;flex:0 0 40px;font-size:22px;font-weight:600}
   /* başlıktaki 4 buton ⋮ menüsünde */
+  /* 📋 ve 🔍 ⋮ menüsüne taşındı; 📞 🎥 başlıkta kalır */
   .ch-extra{display:none}
+  #btnCallAudio,#btnCallVideo{display:grid}
   .chat-menu .cm-mobil{display:flex}
   /* ＋ ekleme sayfası */
   .panel.mobil-plus{display:flex}
@@ -991,16 +993,18 @@ a:hover{text-decoration:underline}
   /* ⋮ ana menü (menu-anchored): butonun hemen altında, sabit konum — yerden çıkmaz */
   .menu-anchored{
     position:fixed;top:calc(env(safe-area-inset-top) + 52px);bottom:auto;
-    right:8px;left:auto;
-    width:min(266px,calc(100vw - 16px));min-width:0;
+    /* .dropdown{left:8px!important} kuralını ezmek için left:auto !important ŞART */
+    right:8px;left:auto!important;
+    width:min(266px,calc(100vw - 16px));min-width:0;max-width:none;
     max-height:min(66vh,440px);
     border-radius:12px;
+    z-index:400;
   }
   .menu-anchored button{padding:8px 10px;font-size:13px;min-height:38px;gap:9px}
   .menu-anchored button svg{width:16px;height:16px}
   /* ⋮ menüsü: YERDEN ÇIKMAZ — butonun hemen altında, ekran içinde kalır (foto 4) */
   .chat-menu{
-    left:auto;right:8px;top:calc(env(safe-area-inset-top) + 58px);bottom:auto;
+    left:auto!important;right:8px!important;top:calc(env(safe-area-inset-top) + 58px);bottom:auto;
     width:min(258px,calc(100vw - 16px));min-width:0;
     max-height:min(64vh,430px);
     border-radius:12px;
@@ -1071,6 +1075,6 @@ a:hover{text-decoration:underline}
 @media (min-width:641px) and (max-width:900px){
   .msg-col{max-width:min(78%,620px)}
   .panel{left:auto;right:10px;width:min(420px,calc(100vw - 20px));border-radius:16px;bottom:calc(76px + env(safe-area-inset-bottom));padding-bottom:0}
-  .chat-menu{left:auto;right:10px;top:calc(env(safe-area-inset-top) + 62px);bottom:auto;width:min(300px,calc(100vw - 20px));border-radius:12px;max-height:min(60vh,400px)}
+  .chat-menu{left:auto!important;right:10px!important;top:calc(env(safe-area-inset-top) + 62px);bottom:auto;width:min(300px,calc(100vw - 20px));border-radius:12px;max-height:min(60vh,400px)}
   .dropdown{left:auto;right:10px;width:min(280px,calc(100vw - 20px))}
 }
