@@ -251,12 +251,38 @@ const RTC = (() => {
 
   function end(reason) {
     const c = current;
-    if (!c) return;
+    if (!c) {
+      // current yoksa bile açık kalmış pc/mikrofon olabilir: her hâlükârda temizle.
+      cleanup();
+      return;
+    }
     API.rtc({ to: c.peer, kind: "hangup", callId: c.callId }).catch(() => {});
     cleanup();
     current = null;
     emit("ended", Object.assign({}, c, { reason: reason || "" }));
   }
+
+  // Sekme kapanırken/sayfa yenilenirken karşı tarafa haber ver (sendBeacon: sayfa
+  // kapanırken de istek gider). Yoksa karşı tarafta arama "bağlı" kalıyordu.
+  function sessizKapat() {
+    const c = current;
+    if (!c) return false;
+    try {
+      const t = localStorage.getItem("ms_token");
+      const body = JSON.stringify({ to: c.peer, kind: "hangup", callId: c.callId, token: t });
+      if (navigator.sendBeacon) {
+        const ok = navigator.sendBeacon("/api/rtc", new Blob([body], { type: "application/json" }));
+        if (ok) { cleanup(); current = null; return true; }
+      }
+      fetch("/api/rtc", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (t || "") }, body });
+    } catch (e) {}
+    cleanup();
+    current = null;
+    return true;
+  }
+
+  function aktifMi() { return !!current; }
+  function aktifBilgi() { return current ? Object.assign({}, current) : null; }
 
   function toggleMute() {
     if (!localStream) return false;
@@ -345,7 +371,7 @@ const RTC = (() => {
 
   function isSharingScreen() { return !!screenStream; }
 
-  return { on, startCall, handleIncoming, handleSignal, accept, end, toggleMute, toggleCam,
+  return { on, startCall, handleIncoming, handleSignal, accept, end, sessizKapat, aktifMi, aktifBilgi, toggleMute, toggleCam,
            shareScreen, stopScreen, isSharingScreen, renegotiate,
            current: () => current, localStream: () => localStream, flushIce, stats: () => stats };
 })();

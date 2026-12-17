@@ -119,6 +119,14 @@ const Calls = (() => {
   }
   function logListe() { return logOku(); }
 
+  /* ---- arama durumu / çift kayıt koruması ---- */
+  let aramaSuruyor = false;          // şu an bir arama açık mı (yeni arama engeli)
+  const yazilanlar = new Set();      // bu callId için kayıt düştü mü
+  function kayitYazildi(id) { return yazilanlar.has(id); }
+  function kayitYazildiIsaretle(id) { if (id) yazilanlar.add(id); if (yazilanlar.size > 200) yazilanlar.clear(); }
+  function aramaBasladi() { aramaSuruyor = true; }
+  function aramaBitti() { aramaSuruyor = false; }
+
   /* ---- sohbete arama kaydı mesajı düş (cevapsız çağrı vb.) ---- */
   // Sunucuya type:"call" + call:{durum,media} gönderilir; sohbet listesinde ve
   // sohbette görünür, böylece karşı taraf da görür.
@@ -134,6 +142,8 @@ const Calls = (() => {
 
   /* ---- geri ara ---- */
   async function geriAra(peer, nick, media) {
+    if (aramaSuruyor || (typeof RTC !== 'undefined' && RTC.aktifMi && RTC.aktifMi())) return toast("Zaten bir arama var — önce onu kapat", "err");
+    aramaBasladi();
     if (!peer) return;
     showUI({ peer, nick: nick || peer, media: media || "audio", incoming: false }, false);
     try { UI.audio(); } catch (e) {}
@@ -194,25 +204,35 @@ const Calls = (() => {
       UI.stopRing();
       // Arama bittiyse kaydı düş: bağlanmadıysa cevapsız, bağlandıysa gelen/giden.
       try {
-        if (c && c.peer) {
+        // Aynı arama için iki kez kayıt düşmesin (ended + reject üst üste gelebiliyor).
+        if (c && c.peer && !kayitYazildi(c.callId)) {
+          kayitYazildiIsaretle(c.callId);
           const durum = baglandi ? (c.incoming ? "in" : "out") : "missed";
           logEkle(c.peer, c.nick, c.media, durum);
           sohbeteYaz(c.peer, c.media, durum);
         }
       } catch (e) {}
       baglandi = false;
+      aramaBitti();
       const s = $("#callStatus");
       if (s && c && c.reason) { s.textContent = c.reason; setTimeout(hideUI, 1800); return; }
       hideUI();
     });
     RTC.on("rejected", (c) => {
-      try { if (c && c.peer) { logEkle(c.peer, c.nick, c.media, "missed"); sohbeteYaz(c.peer, c.media, "missed"); } } catch (e) {}
+      try {
+        if (c && c.peer && !kayitYazildi(c.callId)) {
+          kayitYazildiIsaretle(c.callId);
+          logEkle(c.peer, c.nick, c.media, "missed");
+          sohbeteYaz(c.peer, c.media, "missed");
+        }
+      } catch (e) {}
       baglandi = false;
+      aramaBitti();
       const s = $("#callStatus"); if (s) s.textContent = "Reddedildi";
       setTimeout(hideUI, 1200);
     });
 
-    const e1 = $("#callEnd"); if (e1) e1.onclick = () => RTC.end();
+    const e1 = $("#callEnd"); if (e1) e1.onclick = () => { UI.stopRing(); RTC.end(); hideUI(); };
     const e2 = $("#callAccept"); if (e2) e2.onclick = async () => {
       UI.stopRing();
       try { await RTC.accept(); } catch (err) { toast(err.message, "err"); hideUI(); }
@@ -237,6 +257,13 @@ const Calls = (() => {
       RTC.shareScreen().catch((err) => toast(err.message, "err"));
     };
 
+    // Sayfa kapanırken / yenilenirken aramayı kapat: yoksa karşı tarafta "bağlı" kalıyordu.
+    if (!window.__hykUnloadBagli) {
+      window.__hykUnloadBagli = true;
+      window.addEventListener("pagehide", () => { try { RTC.sessizKapat(); } catch (e) {} });
+      window.addEventListener("beforeunload", () => { try { RTC.sessizKapat(); } catch (e) {} });
+    }
+
     // kullanıcı sekmeye döndüğünde videoları yeniden oynat (tarayıcı duraklatmış olabilir)
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return;
@@ -248,6 +275,8 @@ const Calls = (() => {
   }
 
   async function startCall(video) {
+    if (aramaSuruyor || (typeof RTC !== 'undefined' && RTC.aktifMi && RTC.aktifMi())) return toast("Zaten bir arama var — önce onu kapat", "err");
+    aramaBasladi();
     if (!App.S.active) return;
     const chat = Store.chats.find((c) => c.id === App.S.active);
     if (!chat || chat.type !== "dm") return toast("Arama sadece kişilerle yapılır", "err");
@@ -260,6 +289,7 @@ const Calls = (() => {
       const s = $("#callStatus"); if (s) s.textContent = "Aranıyor…";
     } catch (e) {
       toast(e.message, "err");
+      aramaBitti();
       hideUI();
     }
   }
@@ -267,6 +297,7 @@ const Calls = (() => {
   function showUI(c, incoming) {
     const ov = $("#callOverlay");
     if (!ov) return;
+    aramaSuruyor = true;
     ov.hidden = false;
     $("#callName").textContent = c.nick || c.peer;
     const av = $("#callAvatar");
@@ -304,6 +335,7 @@ const Calls = (() => {
   function hideUI() {
     UI.stopRing();
     clearInterval(timer);
+    aramaBitti();
     const ov = $("#callOverlay");
     if (ov) ov.hidden = true;
     const rv = $("#remoteVideo"); if (rv) { rv.srcObject = null; rv.classList.remove("off"); rv.style.display = ""; }
