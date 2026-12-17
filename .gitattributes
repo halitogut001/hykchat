@@ -1,0 +1,13 @@
+# İkili dosyalar metin gibi işlenmesin (PNG bozulmasını önler)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.jar binary
+*.keystore binary
+*.jks binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
