@@ -266,15 +266,16 @@ const RTC = (() => {
   // kapanırken de istek gider). Yoksa karşı tarafta arama "bağlı" kalıyordu.
   function sessizKapat() {
     const c = current;
-    if (!c) return false;
+    if (!c) { cleanup(); return false; }
+    // Normal istekle gönder: sayfa kapanırken de gitmesi için keepalive.
+    const t = localStorage.getItem("ms_token") || "";
     try {
-      const t = localStorage.getItem("ms_token");
-      const body = JSON.stringify({ to: c.peer, kind: "hangup", callId: c.callId, token: t });
-      if (navigator.sendBeacon) {
-        const ok = navigator.sendBeacon("/api/rtc", new Blob([body], { type: "application/json" }));
-        if (ok) { cleanup(); current = null; return true; }
-      }
-      fetch("/api/rtc", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (t || "") }, body });
+      fetch("/api/rtc", {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + t },
+        body: JSON.stringify({ to: c.peer, kind: "hangup", callId: c.callId }),
+      }).catch(() => {});
     } catch (e) {}
     cleanup();
     current = null;
