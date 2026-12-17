@@ -92,6 +92,7 @@
         <div class="chat-head-actions">
           <button class="icon-btn" id="btnCallAudio" title="Sesli ara">📞</button>
           <button class="icon-btn" id="btnCallVideo" title="Görüntülü ara">🎥</button>
+          <button class="icon-btn" id="btnCallLog" title="Arama geçmişi">📋</button>
           <button class="icon-btn" id="btnChatSearch" title="Sohbette ara">🔍</button>
           <button class="icon-btn" id="btnChatInfo" title="Sohbet bilgisi"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></button>
         </div>
@@ -108,6 +109,11 @@
 
       <div class="scroll-bottom" id="scrollBottom" hidden>↓ Yeni mesajlar</div>
 
+      <div class="spam-bar" id="spamBar" hidden>
+        <span class="spam-ico">⛔</span>
+        <span class="spam-txt">Spam koruması: çok hızlı mesaj gönderiyorsun.</span>
+        <b class="spam-sayac" id="spamSayac">5:00</b>
+      </div>
       <footer class="composer" id="composer">
         <div class="reply-bar" id="replyBar" hidden>
           <div class="reply-content">

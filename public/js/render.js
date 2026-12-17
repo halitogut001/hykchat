@@ -372,7 +372,8 @@ const Render = (() => {
     const loc = m.location;
     const box = document.createElement("a");
     box.className = "location-card";
-    box.href = `https://www.openstreetmap.org/?mlat=${loc.lat}&mlon=${loc.lng}#map=16/${loc.lat}/${loc.lng}`;
+    // Konum her zaman GOOGLE MAPS'te açılsın (başka harita sitesine gitmesin).
+    box.href = `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`;
     box.target = "_blank";
     box.rel = "noopener noreferrer";
     const d = 0.004;
@@ -380,7 +381,7 @@ const Render = (() => {
     box.innerHTML = `
       <img src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${loc.lat}%2C${loc.lng}"
            onerror="this.style.display='none'" alt="konum">
-      <div class="loc-info"><b>📍 Konum</b><span>${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}${loc.acc ? " · ±" + loc.acc + " m" : ""}</span><span class="loc-open">Haritada aç ↗</span></div>`;
+      <div class="loc-info"><b>📍 Konum</b><span>${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}${loc.acc ? " · ±" + loc.acc + " m" : ""}</span><span class="loc-open">Google Maps'te aç ↗</span></div>`;
     return box;
   }
 
