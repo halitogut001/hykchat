@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HYK — Giriş</title>
 <link rel="icon" type="image/svg+xml" href="/img/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/img/icon-192.png">
@@ -190,6 +190,18 @@
     .hero h1{font-size:29px}
     .brand-mark{width:46px;height:46px;border-radius:14px;font-size:17px}
     .brand-name{font-size:23px}
+  }
+  /* --- mobil: çentik + dokunma hedefleri + iOS yakınlaştırma engeli --- */
+  @media (max-width:900px){
+    .stage{padding:calc(24px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+    .inp, input{font-size:16px}
+    .btn, button{min-height:46px}
+    .auth-card{width:100%;max-width:100%}
+  }
+  @media (max-width:360px){
+    .stage{padding-left:12px;padding-right:12px}
+    .hero h1{font-size:26px}
+    .auth-card{padding:20px 14px 18px}
   }
 </style>
 </head>

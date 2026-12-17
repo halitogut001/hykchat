@@ -60,6 +60,11 @@ const App = (() => {
     bagla("Panels.bindMenu", () => Panels.bindMenu());
     bagla("bindCopyGuard", () => bindCopyGuard());
     bagla("Composer.bind", () => Composer.bind());
+    // Mobil: geri tuşu (masaüstünde .back-btn gizli olduğu için görünmez, etkisiz)
+    try {
+      const gb = $("#btnBack");
+      if (gb) gb.onclick = () => { closeChat(); };
+    } catch (e) {}
     bagla("Panels.bind", () => Panels.bind());
     bagla("Calls.bind", () => Calls.bind());
     console.log("[HYK] bağlamalar tamam — Kişi ara hazır:", typeof window.Panels_AcKisiAra === "function");
