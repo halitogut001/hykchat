@@ -76,10 +76,15 @@
     N.fcmToken().then(function (t) {
       if (!t) return;
       try {
+        var tok = localStorage.getItem("ms_token");
+        var bas = { "Content-Type": "application/json" };
+        if (tok) bas.Authorization = "Bearer " + tok;
         fetch("/api/push/fcm", {
-          method: "POST", headers: { "Content-Type": "application/json" },
+          method: "POST", headers: bas,
           body: JSON.stringify({ token: t, platform: "android" })
-        });
+        }).then(function (r) {
+          console.log("[HYK] FCM belirteç kaydı:", r.status);
+        }).catch(function (e) { console.log("[HYK] FCM kayıt hatası:", e.message); });
       } catch (e) {}
     }).catch(function () {});
   }
