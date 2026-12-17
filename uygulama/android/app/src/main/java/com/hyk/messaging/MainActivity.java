@@ -17,6 +17,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import com.google.firebase.messaging.FirebaseMessaging;
 import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
 import android.widget.Toast;
@@ -73,6 +74,9 @@ public class MainActivity extends AppCompatActivity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUserAgentString(s.getUserAgentString() + " HYKApp/1.0.0");
         if (Build.VERSION.SDK_INT >= 33) s.setAlgorithmicDarkeningAllowed(true);
+
+        // ---- JS köprüsü: native.js bu nesneyi arar (window.HYKNative) ----
+        web.addJavascriptInterface(new HykKopru(), "HYKNative");
 
         // oturum kalıcı: çerezler
         android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
@@ -280,4 +284,50 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (web != null) web.onResume();
     }
+    /* ================= JS köprüsü (window.HYKNative) =================
+       native.js: const N = window.HYKNative; if (!N) return;
+       Bu nesne olmadan FCM belirteci sunucuya hiç gitmiyordu. */
+    public class HykKopru {
+
+        @android.webkit.JavascriptInterface
+        public String platform() { return "android"; }
+
+        /** FCM kayıt belirtecini döndürür (Promise gibi then/catch'li JS nesnesi üretir). */
+        @android.webkit.JavascriptInterface
+        public void fcmToken() {
+            final String yedek = HykApp.ayar(MainActivity.this).getString("fcm_token", "");
+            FirebaseMessaging.getInstance().getToken()
+                .addOnCompleteListener(gorev -> {
+                    String t = "";
+                    if (gorev.isSuccessful() && gorev.getResult() != null) {
+                        t = gorev.getResult();
+                        HykApp.ayar(MainActivity.this).edit().putString("fcm_token", t).apply();
+                    } else if (!yedek.isEmpty()) {
+                        t = yedek;   // ağ yoksa son bilinen belirteç
+                    }
+                    jsCevap("hykFcmToken", t);
+                });
+        }
+
+        @android.webkit.JavascriptInterface
+        public String surum() { return "1.0.0"; }
+
+        @android.webkit.JavascriptInterface
+        public void odakModu(boolean acik) {
+            // Android'de odak modu sistem düzeyinde yok; sessiz moda yönlendir
+        }
+    }
+
+    /** JS tarafındaki bekleyen Promise'i çözer. */
+    private void jsCevap(final String ad, final String deger) {
+        runOnUiThread(() -> {
+            try {
+                String guvenli = deger == null ? "" : deger.replace("\\", "\\\\").replace("\"", "\\\"");
+                String kod = "(function(){var cb=window['__" + ad + "'];if(cb){try{cb('" + guvenli + "')}catch(e){}}})()";
+                web.evaluateJavascript(kod, null);
+            } catch (Exception ignored) {}
+        });
+    }
+
+
 }

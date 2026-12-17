@@ -3,9 +3,34 @@
    Uygulamada: görev çubuğu rozeti, masaüstü bildirimi, gelen arama penceresi,
    ayrı sohbet penceresi, odak modu. */
 (function () {
-  const N = window.HYKNative;
+  let N = window.HYKNative;
   if (!N) return;
   window.HYK_PLATFORM = N.platform || "windows";
+
+  /* ---- Android: Java köprüsü Promise döndürmez, biz sararız ---- */
+  if (window.HYK_PLATFORM === "android") {
+    const javaFcm = N.fcmToken ? N.fcmToken.bind(N) : null;
+    const javaSurum = N.surum ? N.surum.bind(N) : null;
+    const javaKopru = N;
+    N = {
+      platform: "android",
+      surum: function () {
+        return Promise.resolve(javaSurum ? javaSurum() : "1.0.0");
+      },
+      fcmToken: function () {
+        return new Promise(function (coz) {
+          if (!javaFcm) return coz("");
+          window.__hykFcmToken = function (t) { delete window.__hykFcmToken; coz(t || ""); };
+          try { javaFcm(); } catch (e) { coz(""); }
+          setTimeout(function () {
+            if (window.__hykFcmToken) { delete window.__hykFcmToken; coz(""); }
+          }, 8000);
+        });
+      },
+      rozet: function (n) { try { if (javaKopru.rozet) javaKopru.rozet(n); } catch (e) {} },
+    };
+    window.HYKNative = N;
+  }
 
   /* ---- rozet: mevcut PWA.rozet'i yerel rozete bağla ---- */
   const eskiRozet = (window.PWA && PWA.rozet) || function () {};

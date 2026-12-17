@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "564425444640",
+    "project_id": "hykchat",
+    "storage_bucket": "hykchat.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:564425444640:android:098e499076f82dbe28db45",
+        "android_client_info": {
+          "package_name": "com.hyk.messaging"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZs88n1tS4sPML1UXJ6mvVgj8B3SZKPHA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -3,3 +3,8 @@ data/
 .env
 node_modules/
 *.log
+
+# Firebase servis hesabı (GİZLİ — asla commit edilmemeli)
+*firebase-adminsdk*.json
+service-account*.json
+uygulama/android/app/google-services.json.bak
