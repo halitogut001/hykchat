@@ -93,6 +93,11 @@ const App = (() => {
     setInterval(updateTitle, 3000);
     window.addEventListener("focus", () => { if (S.active) markRead(S.active); });
     window.addEventListener("beforeunload", () => Live.disconnect());
+    /* Mobil: geri jesti / geri tuşu → sohbetten çık, sayfadan atma */
+    window.addEventListener("popstate", () => {
+      if (S._geriTus) { S._geriTus = false; return; }
+      if (S.active) closeChat();
+    });
   }
 
   /* ---------- BEN ---------- */
@@ -221,6 +226,10 @@ const App = (() => {
     $("#emptyState").hidden = true;
     $("#chatView").hidden = false;
     $("#app").classList.add("chat-open");
+    /* Mobil: sohbeti geçmişe yaz — yandan kaydırma (geri jesti) sayfadan atmasın, sohbeti kapatsın */
+    try {
+      if (!history.state || !history.state.chat) history.pushState({ chat: id }, "");
+    } catch (e) {}
     $("#chatSearchBar").hidden = true;
     $("#chatSearchInput").value = "";
     S.chatSearch = "";
@@ -245,6 +254,10 @@ const App = (() => {
   }
 
   function closeChat() {
+    /* Mobil: geçmişte bizim eklediğimiz durum varsa geri al (sayfa kapanmasın) */
+    try {
+      if (history.state && history.state.chat) { S._geriTus = true; history.back(); }
+    } catch (e) {}
     S.active = null;
     Store.active = null;
     $("#chatView").hidden = true;

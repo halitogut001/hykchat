@@ -868,8 +868,10 @@ a:hover{text-decoration:underline}
 @media (max-width:900px){
 
   /* ---------- güvenlik: yatay taşma ---------- */
-  html, body{overflow-x:hidden;max-width:100%}
+  html, body{overflow-x:hidden;max-width:100%;overscroll-behavior-x:none}
   .app{overflow:hidden}
+  /* yatay kaydırma sayfa geçmişini tetiklemesin */
+  .sidebar,.chat-pane,.chat-list,.messages{overscroll-behavior-x:contain}
   .sidebar,.chat-pane,.info-pane{max-width:100vw}
 
   /* ---------- çentik / durum çubuğu / alt gezinme ---------- */
@@ -958,6 +960,8 @@ a:hover{text-decoration:underline}
   .chat-menu .cm-mobil{display:flex}
   /* ＋ ekleme sayfası */
   .panel.mobil-plus{display:flex}
+  /* ⚠️ hidden her zaman kazanmalı — .panel.mobil-plus{display:flex} .panel[hidden]'u eziyordu */
+  .panel.mobil-plus[hidden]{display:none}
   .format-bar button{min-height:38px;padding:8px 12px}
   .reply-bar,.attach-bar,.edit-bar{padding:7px 8px 7px 10px;margin-bottom:6px}
 
@@ -986,7 +990,7 @@ a:hover{text-decoration:underline}
   }
   /* ⋮ ana menü (menu-anchored): butonun hemen altında, sabit konum — yerden çıkmaz */
   .menu-anchored{
-    position:fixed;top:calc(env(safe-area-inset-top) + 58px);bottom:auto;
+    position:fixed;top:calc(env(safe-area-inset-top) + 52px);bottom:auto;
     right:8px;left:auto;
     width:min(266px,calc(100vw - 16px));min-width:0;
     max-height:min(66vh,440px);

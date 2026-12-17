@@ -18,10 +18,17 @@ const Panels = (() => {
 
     /* ---- MOBİL: ＋ butonu → ekleme sayfası ---- */
     const pb = $("#btnPlus");
+    const plusAc = (ac) => {
+      const pn = $("#plusPanel");
+      if (!pn) return;
+      pn.hidden = !ac;
+      // CSS özgüllüğüne güvenme: kapalıyken satır içi display ile de gizle
+      pn.style.display = ac ? "" : "none";
+    };
     if (pb) pb.onclick = (e) => {
       e.stopPropagation();
       const pn = $("#plusPanel");
-      if (pn) pn.hidden = !pn.hidden;
+      plusAc(!!(pn && pn.hidden));
     };
     const pp = $("#plusPanel");
     if (pp) pp.onclick = (e) => {
@@ -41,7 +48,10 @@ const Panels = (() => {
     $("#btnAttach").onclick = () => toggle("attachPanel");
 
     document.querySelectorAll("[data-close-panel]").forEach((b) => {
-      b.onclick = () => { const n = document.getElementById(b.dataset.closePanel); if (n) n.hidden = true; };
+      b.onclick = () => {
+        if (b.dataset.closePanel === "plusPanel") return plusAc(false);
+        const n = document.getElementById(b.dataset.closePanel); if (n) n.hidden = true;
+      };
     });
 
     const grid = document.querySelector(".attach-grid");
@@ -86,7 +96,8 @@ const Panels = (() => {
 
     document.addEventListener("click", (e) => {
       if (e.target.closest(".panel") || e.target.closest("#btnEmoji") || e.target.closest("#btnGif") || e.target.closest("#btnAttach") || e.target.closest("#btnPlus")) return;
-      ["emojiPanel", "gifPanel", "attachPanel", "plusPanel"].forEach((p) => { const n = document.getElementById(p); if (n) n.hidden = true; });
+      ["emojiPanel", "gifPanel", "attachPanel"].forEach((p) => { const n = document.getElementById(p); if (n) n.hidden = true; });
+      plusAc(false);
     });
   }
 
