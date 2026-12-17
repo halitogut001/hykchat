@@ -13,7 +13,7 @@ const Render = (() => {
 
   /* ---- @bahsetme vurgusu ---- */
   function mentionify(html) {
-    return html.replace(/(^|[\s>])@([a-z0-9_]{3,20})/gi, (m, pre, u) => `${pre}<span class="mention">@${u}</span>`);
+    return html.replace(/(^|[\s>])@([\p{L}\p{N}_.\-]{3,20})/gu, (m, pre, u) => `${pre}<span class="mention">@${u}</span>`);
   }
 
   /* ---- zengin metin: **kalın**, *italik*, `kod`, ```blok```, - liste ---- */
@@ -75,7 +75,7 @@ const Render = (() => {
       return `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>`;
     });
     // bahsetme
-    s = s.replace(/(^|[\s>])@([a-z0-9_]{3,20})/gi, (m, pre, u) => `${pre}<span class="mention">@${u}</span>`);
+    s = s.replace(/(^|[\s>])@([\p{L}\p{N}_.\-]{3,20})/gu, (m, pre, u) => `${pre}<span class="mention">@${u}</span>`);
     return s;
   }
 
@@ -127,6 +127,8 @@ const Render = (() => {
       bubble.appendChild(d);
     } else if (m.type === "poll" && m.poll) {
       bubble.appendChild(pollEl(m));
+    } else if (m.type === "call") {
+      bubble.appendChild(callEl(m));
     } else if (m.location) {
       bubble.appendChild(locationEl(m));
     } else if (m.media) {
@@ -367,6 +369,20 @@ const Render = (() => {
     return box;
   }
 
+  /* ---- arama kaydı balonu (cevapsız çağrı vb.) ---- */
+  function callEl(m) {
+    const c = m.call || {};
+    const cevapsiz = c.durum === "missed";
+    const ikon = cevapsiz ? "📵" : c.durum === "in" ? "📥" : "📤";
+    const etiket = cevapsiz ? "Cevapsız arama" : c.durum === "in" ? "Gelen arama" : "Giden arama";
+    const tur = c.media === "video" ? "görüntülü" : "sesli";
+    const box = document.createElement("div");
+    box.className = "call-card" + (cevapsiz ? " missed" : "");
+    box.innerHTML = `<span class="call-ico">${ikon}</span>
+      <div class="call-txt"><b>${etiket}</b><span>${tur} arama</span></div>`;
+    return box;
+  }
+
   /* ---- konum ---- */
   function locationEl(m) {
     const loc = m.location;
@@ -376,11 +392,15 @@ const Render = (() => {
     box.href = `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lng}`;
     box.target = "_blank";
     box.rel = "noopener noreferrer";
-    const d = 0.004;
-    const bbox = [loc.lng - d, loc.lat - d, loc.lng + d, loc.lat + d].join("%2C");
+    // Önizleme: başka bir harita servisinin gömülü çerçevesi/API'si kullanılmıyor.
+    // (Google statik harita API anahtarı istiyor; OSM'e bağımlılık da kaldırıldı.)
+    // Kart doğrudan Google Maps'te açılır.
+    const pin = "M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z";
     box.innerHTML = `
-      <img src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${loc.lat}%2C${loc.lng}"
-           onerror="this.style.display='none'" alt="konum">
+      <div class="loc-preview" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="#ff5a5f"><path d="${pin}"/></svg>
+        <span class="loc-pin-dot"></span>
+      </div>
       <div class="loc-info"><b>📍 Konum</b><span>${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)}${loc.acc ? " · ±" + loc.acc + " m" : ""}</span><span class="loc-open">Google Maps'te aç ↗</span></div>`;
     return box;
   }
@@ -405,7 +425,7 @@ const Render = (() => {
     const lm = c.lastMessage;
     let preview = "";
     if (lm) {
-      const body = lm.deleted ? "Bu mesaj silindi" : lm.text || (lm.media ? (lm.media.kind === "image" ? "📷 Fotoğraf" : lm.media.kind === "video" ? "🎬 Video" : lm.media.kind === "audio" ? "🎤 Sesli mesaj" : "📎 Dosya") : lm.type === "poll" ? "📊 Anket" : lm.location ? "📍 Konum" : "");
+      const body = lm.deleted ? "Bu mesaj silindi" : lm.text || (lm.media ? (lm.media.kind === "image" ? "📷 Fotoğraf" : lm.media.kind === "video" ? "🎬 Video" : lm.media.kind === "audio" ? "🎤 Sesli mesaj" : "📎 Dosya") : lm.type === "poll" ? "📊 Anket" : lm.type === "call" ? (lm.call && lm.call.durum === "missed" ? "📵 Cevapsız arama" : lm.call && lm.call.durum === "in" ? "📥 Gelen arama" : "📤 Giden arama") : lm.location ? "📍 Konum" : "");
       preview = (c.type === "dm" ? "" : (lm.nick || "") + ": ") + body;
     }
     mid.innerHTML = `
@@ -424,5 +444,5 @@ const Render = (() => {
     return row;
   }
 
-  return { message, chatRow, richText, linkify, mentionify, mediaEl, pollEl, locationEl, fmtDur, fileIcon };
+  return { message, chatRow, richText, linkify, mentionify, mediaEl, pollEl, locationEl, callEl, fmtDur, fileIcon };
 })();

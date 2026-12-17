@@ -111,7 +111,7 @@ const Composer = (() => {
       const s = n.toLowerCase()
         .replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g")
         .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
-        .replace(/[^a-z0-9_]+/g, "-").replace(/^-+|-+$/g, "");
+        .replace(/[^\p{L}\p{N}_.\-]+/gu, "-").replace(/^-+|-+$/g, "");
       return s || user;
     }
 
@@ -317,9 +317,9 @@ const Composer = (() => {
       map[String(u).toLowerCase()] = u;
       const nk = String(m.nick || "").toLowerCase();
       if (nk) map[nk] = u;
-      map[nk.replace(/[^a-z0-9_]+/g, "-").replace(/^-+|-+$/g, "")] = u;
-      map[nk.replace(/[^a-z0-9_]+/g, "").replace(/^-+|-+$/g, "")] = u;
-      map[nk.replace(/[^a-z0-9_]+/g, "-").replace(/^-+|-+$/g, "")] = u;
+      map[nk.replace(/[^\p{L}\p{N}_.\-]+/gu, "-").replace(/^-+|-+$/g, "")] = u;
+      map[nk.replace(/[^\p{L}\p{N}_.\-]+/gu, "").replace(/^-+|-+$/g, "")] = u;
+      map[nk.replace(/[^\p{L}\p{N}_.\-]+/gu, "-").replace(/^-+|-+$/g, "")] = u;
       map[nk.replace(/\s+/g, "")] = u;
     });
     (chat.others || []).forEach((o) => {
@@ -331,6 +331,35 @@ const Composer = (() => {
       return hit ? "@" + hit : full;
     });
   }
+
+  /* ---- spam koruması şeridi + geri sayım ---- */
+  let _spamTimer = null;
+  function spamBarGoster(kalanSn) {
+    const bar = $("#spamBar");
+    const sayac = $("#spamSayac");
+    if (!bar || !sayac) return;
+    let kalan = Math.max(1, Math.floor(kalanSn));
+    const yaz = () => {
+      const dk = Math.floor(kalan / 60);
+      const sn = kalan % 60;
+      sayac.textContent = dk > 0 ? dk + ":" + String(sn).padStart(2, "0") : sn + " sn";
+    };
+    bar.hidden = false;
+    yaz();
+    if (_spamTimer) clearInterval(_spamTimer);
+    _spamTimer = setInterval(() => {
+      kalan--;
+      if (kalan <= 0) {
+        clearInterval(_spamTimer);
+        _spamTimer = null;
+        bar.hidden = true;
+        toast("Spam engeli kalktı, tekrar yazabilirsin", "ok");
+        return;
+      }
+      yaz();
+    }, 1000);
+  }
+  window.spamBarGoster = spamBarGoster;
 
   async function send() {
     const id = App.S.active;
@@ -377,6 +406,9 @@ const Composer = (() => {
       const c = Store.chats.find((x) => x.id === id);
       if (c) { c.lastMessage = message; App.renderChats(); }
     } catch (e) {
+      if (e && e.status === 429 && e.data && e.data.spam) {
+        spamBarGoster(e.data.kalanSn || 300);
+      }
       toast(e.message, "err");
       $("#msgInput").value = text;
       autoGrow();

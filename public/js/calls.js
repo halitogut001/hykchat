@@ -119,6 +119,19 @@ const Calls = (() => {
   }
   function logListe() { return logOku(); }
 
+  /* ---- sohbete arama kaydı mesajı düş (cevapsız çağrı vb.) ---- */
+  // Sunucuya type:"call" + call:{durum,media} gönderilir; sohbet listesinde ve
+  // sohbette görünür, böylece karşı taraf da görür.
+  async function sohbeteYaz(peer, media, durum) {
+    try {
+      const chat = (Store.chats || []).find((c) => c.type === "dm" && c.others && c.others[0] && c.others[0].user === peer);
+      if (!chat) return;
+      const etiket = durum === "missed" ? "📵 Cevapsız " : durum === "in" ? "📥 Gelen " : "📤 Giden ";
+      const tur = media === "video" ? "görüntülü arama" : "sesli arama";
+      await API.send(chat.id, { text: etiket + tur, type: "call", call: { durum, media, ts: Date.now() } });
+    } catch (e) {}
+  }
+
   /* ---- geri ara ---- */
   async function geriAra(peer, nick, media) {
     if (!peer) return;
@@ -184,6 +197,7 @@ const Calls = (() => {
         if (c && c.peer) {
           const durum = baglandi ? (c.incoming ? "in" : "out") : "missed";
           logEkle(c.peer, c.nick, c.media, durum);
+          sohbeteYaz(c.peer, c.media, durum);
         }
       } catch (e) {}
       baglandi = false;
@@ -192,7 +206,7 @@ const Calls = (() => {
       hideUI();
     });
     RTC.on("rejected", (c) => {
-      try { if (c && c.peer) logEkle(c.peer, c.nick, c.media, "missed"); } catch (e) {}
+      try { if (c && c.peer) { logEkle(c.peer, c.nick, c.media, "missed"); sohbeteYaz(c.peer, c.media, "missed"); } } catch (e) {}
       baglandi = false;
       const s = $("#callStatus"); if (s) s.textContent = "Reddedildi";
       setTimeout(hideUI, 1200);
