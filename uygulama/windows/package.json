@@ -20,7 +20,7 @@
   "build": {
     "appId": "com.hyk.messaging",
     "productName": "HYK",
-    "copyright": "HYK",
+    "copyright": "Copyright © 2026 HYK",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -41,8 +41,7 @@
           ]
         }
       ],
-      "icon": "build/icon.ico",
-      "publisherName": "HYK"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -51,8 +50,11 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "HYK",
-      "artifactName": "HYK-Setup.${ext}",
-      "deleteAppDataOnUninstall": false
+      "artifactName": "HYK-Setup.exe",
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     },
     "protocols": [
       {
@@ -67,5 +69,6 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/halitogut001/hykchat.git"
-  }
+  },
+  "productName": "HYK"
 }
