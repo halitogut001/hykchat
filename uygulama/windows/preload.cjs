@@ -16,6 +16,9 @@ contextBridge.exposeInMainWorld("HYKNative", {
   /* gelen arama ekranı */
   gelenArama: (veri) => ipcRenderer.invoke("gelenArama", veri),
 
+  /* arama pop-up'ından cevap/red */
+  aramaCevap: (veri) => ipcRenderer.invoke("aramaCevap", veri),
+
   /* ayrı sohbet penceresi */
   sohbetPenceresi: (chatId) => ipcRenderer.invoke("sohbetPenceresi", chatId),
 

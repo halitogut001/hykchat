@@ -23,6 +23,7 @@ import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
@@ -60,6 +61,7 @@ public class MainActivity extends AppCompatActivity {
 
         kanallariOlustur();
         bildirimIzniIste();
+        tamEkranIzinKontrol();
 
         web = findViewById(R.id.web);
         yukleniyor = findViewById(R.id.yukleniyor);
@@ -201,6 +203,31 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /* ---- bildirim izni + kanallar ---- */
+    /* Android 14+ : kilit ekranında tam ekran arama açmak için ayrı izin gerekir.
+       İzin verilmezse setFullScreenIntent() yok sayılır, sadece normal bildirim düşer. */
+    private void tamEkranIzinKontrol() {
+        if (Build.VERSION.SDK_INT < 34) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm == null || nm.canUseFullScreenIntent()) return;
+
+        new AlertDialog.Builder(this)
+                .setTitle("Arama izni gerekli")
+                .setMessage("Gelen aramaların kilit ekranında tam ekran açılması için "
+                        + "\"Tam ekran bildirimler\" iznini vermen gerekiyor.")
+                .setPositiveButton("İzin ver", (d, w) -> {
+                    try {
+                        Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
+                        i.setData(Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Ayarlar açılamadı, elle: Ayarlar → Uygulamalar → HYK",
+                                Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Sonra", null)
+                .show();
+    }
+
     private void bildirimIzniIste() {
         if (Build.VERSION.SDK_INT >= 33) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)

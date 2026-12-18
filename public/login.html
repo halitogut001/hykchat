@@ -622,6 +622,27 @@ $("btnLogin").addEventListener("click", async () => {
     localStorage.setItem(KEY_TOKEN, d.token);
     localStorage.setItem(KEY_PROFILE, JSON.stringify(d.user));
     toast("Tekrar hoş geldin, " + d.user.nick + "!");
+
+    // ---- Android: FCM belirtecini giriş sonrası sunucuya kaydet ----
+    // native.js sayfa açılışında çalışır; o an henüz giriş yapılmamıştır
+    // (localStorage["ms_token"] boş) → 401 alır. Bu yüzden burada tekrar gönderiyoruz.
+    if (window.HYK_PLATFORM === "android" && window.HYKNative && window.HYKNative.fcmToken) {
+      window.HYKNative.fcmToken().then(function (t) {
+        if (!t) { console.warn("[HYK] FCM belirteci alınamadı"); return; }
+        fetch("/api/push/fcm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + d.token },
+          body: JSON.stringify({ token: t, platform: "android" })
+        }).then(function (r) {
+          console.log("[HYK] FCM belirteç kaydı:", r.status);
+        }).catch(function (e) {
+          console.warn("[HYK] FCM kayıt hatası:", e.message);
+        });
+      }).catch(function (e) {
+        console.warn("[HYK] fcmToken hatası:", e.message);
+      });
+    }
+
     setTimeout(goApp, 350);
   } catch (e){
     if (e && e.status === 403 && e.data && e.data.banned) banNotice(e.message);

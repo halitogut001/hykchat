@@ -27,6 +27,69 @@ function ayarYaz() {
 
 let ana = null, tepsi = null, cikiyor = false;
 const sohbetPencereleri = new Map(); // chatId -> BrowserWindow
+let aramaPenceresi = null;           // gelen arama pop-up'ı
+let zilZamanlayici = null;           // zil tekrar aralığı
+
+/* ---------- gelen arama penceresi (always-on-top) ---------- */
+function aramaPenceresiAc(veri) {
+  if (aramaPenceresi && !aramaPenceresi.isDestroyed()) {
+    aramaPenceresi.showInactive();
+    return;
+  }
+
+  const calisma = screen.getPrimaryDisplay().workAreaSize;
+
+  aramaPenceresi = new BrowserWindow({
+    width: 360, height: 470,
+    x: Math.max(0, calisma.width - 380), y: 40,
+    frame: false, resizable: false, movable: true,
+    minimizable: false, maximizable: false,
+    alwaysOnTop: true, skipTaskbar: false,
+    backgroundColor: "#080a0f", icon: IKON,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      contextIsolation: true, nodeIntegration: false
+    }
+  });
+
+  // en üst katman — tam ekran uygulamaların bile üzerinde
+  aramaPenceresi.setAlwaysOnTop(true, "screen-saver");
+  aramaPenceresi.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+
+  aramaPenceresi.loadFile(path.join(__dirname, "sayfa", "arama.html"), {
+    query: {
+      ad: String((veri && veri.arayan) || (veri && veri.nick) || "Bilinmeyen"),
+      callId: String((veri && veri.callId) || ""),
+      video: veri && (veri.video || veri.media === "video") ? "1" : ""
+    }
+  });
+
+  aramaPenceresi.on("closed", () => { aramaPenceresi = null; zilDurdur(); });
+
+  zilCal();
+}
+
+/* ---------- zil sesi (sayfa içindeki Web Audio ile) ---------- */
+function zilCal() {
+  zilDurdur();
+  zilZamanlayici = setInterval(() => {
+    if (!aramaPenceresi || aramaPenceresi.isDestroyed()) { zilDurdur(); return; }
+    aramaPenceresi.webContents
+      .executeJavaScript("try{window.zilCal&&window.zilCal()}catch(e){}")
+      .catch(() => {});
+  }, 2200);
+  if (aramaPenceresi && !aramaPenceresi.isDestroyed()) {
+    aramaPenceresi.webContents.once("did-finish-load", () => {
+      aramaPenceresi.webContents
+        .executeJavaScript("try{window.zilCal&&window.zilCal()}catch(e){}")
+        .catch(() => {});
+    });
+  }
+}
+
+function zilDurdur() {
+  if (zilZamanlayici) { clearInterval(zilZamanlayici); zilZamanlayici = null; }
+}
 
 /* ---------- pencere ---------- */
 function pencereOlustur(hedef) {
@@ -175,9 +238,25 @@ function ipcKur() {
 
   /* gelen arama penceresi */
   ipcMain.handle("gelenArama", async (e, veri) => {
-    goster();
-    if (veri && veri.chat) ana.webContents.executeJavaScript('App.openChat && App.openChat(' + JSON.stringify(veri.chat) + ')');
-    if (veri && veri.callId) ana.webContents.executeJavaScript('Calls.gelenArama && Calls.gelenArama(' + JSON.stringify(veri) + ')');
+    aramaPenceresiAc(veri);                    // always-on-top pop-up
+    if (ana && !ana.isDestroyed()) {
+      goster();
+      if (veri && veri.chat) ana.webContents.executeJavaScript('App.openChat && App.openChat(' + JSON.stringify(veri.chat) + ')');
+      if (veri && veri.callId) ana.webContents.executeJavaScript('Calls.gelenArama && Calls.gelenArama(' + JSON.stringify(veri) + ')');
+    }
+    return true;
+  });
+
+  /* arama cevabı / reddi — pop-up'tan gelir */
+  ipcMain.handle("aramaCevap", async (e, veri) => {
+    zilDurdur();
+    if (aramaPenceresi && !aramaPenceresi.isDestroyed()) aramaPenceresi.close();
+    if (ana && !ana.isDestroyed() && veri && veri.callId) {
+      ana.webContents.executeJavaScript(
+        (veri.kabul ? 'Calls.cevapla && Calls.cevapla(' : 'Calls.reddet && Calls.reddet(') +
+        JSON.stringify(veri.callId) + ')'
+      );
+    }
     return true;
   });
 
@@ -249,5 +328,5 @@ if (!app.requestSingleInstanceLock()) {
   app.on("window-all-closed", () => {
     if (!ayar.tepsideKalsin) app.quit();
   });
-  app.on("before-quit", () => { cikiyor = true; globalShortcut.unregisterAll(); });
+  app.on("before-quit", () => { cikiyor = true; zilDurdur(); globalShortcut.unregisterAll(); });
 }
