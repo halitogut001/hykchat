@@ -88,7 +88,10 @@ input[type=range]{width:100%}
     <div class="row" style="margin-top:14px"><button class="btn" id="chpass">Şifreyi değiştir</button>
     <button class="btn ghost" id="devices">Oturum cihazları</button></div>
   </div>
-  <button class="btn ghost" onclick="location.href='/'">Sohbetlere dön</button>
+  <div class="row" style="margin-top:4px">
+    <button class="btn ghost" onclick="location.href='/'">Sohbetlere dön</button>
+    <button class="btn danger" id="btnLogout">Çıkış yap</button>
+  </div>
 </div>
 <script src="/js/api.js"></script><script src="/js/ui.js"></script><script src="/js/store.js"></script>
 <script>
@@ -747,6 +750,15 @@ if (typeof window.API === "undefined") {
   };
 
   loadBots();
+
+  /* ---- çıkış yap (ayarlar sayfasından) ---- */
+  const btnLogout = $("#btnLogout");
+  if (btnLogout) btnLogout.onclick = async () => {
+    if (!confirm("Çıkış yapmak istiyor musun?")) return;
+    try { await API.logout(); } catch (e) {}
+    try { localStorage.removeItem("ms_token"); } catch (e) {}
+    location.href = "/login.html";
+  };
 
   $("#devices").onclick=async()=>{
     const {sessions}=await API.sessions();
