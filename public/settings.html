@@ -43,6 +43,11 @@ input[type=range]{width:100%}
     <div class="sw"><span>Masaüstü bildirimi</span><input type="checkbox" id="desk"></div>
     <div class="sw"><span>Mesaj önizlemesi</span><input type="checkbox" id="prev"></div>
     <div class="sw" style="border:0"><span>Enter ile gönder</span><input type="checkbox" id="enter"></div>
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="btnPushAc">🔔 Bildirimi aç</button>
+      <button class="btn ghost" id="btnPushTest">Test bildirimi gönder</button>
+    </div>
+    <div class="sub" id="pushDurum" style="margin:8px 0 0;font-size:12px"></div>
   </div>
   <div class="card" id="botsCard"><h3>🤖 Botlar</h3>
     <div class="sub" style="margin:0 0 12px;font-size:12px">Arkadaşlarının botları ve kendi botların. Token bir kez gösterilir.</div>
@@ -119,6 +124,13 @@ if (typeof window.API === "undefined") {
   $("#wp").onchange=e=>Prefs.set("wallpaper",e.target.value.trim());
   $("#sound").onchange=e=>Prefs.set("soundOn",e.target.checked);
   $("#desk").onchange=async e=>{Prefs.set("desktopNotif",e.target.checked); if(e.target.checked&&"Notification"in window) await Notification.requestPermission();};
+  /* ---- Web Push: abonelik + test ---- */
+  const pushDurum=(t,ok)=>{const el=$("#pushDurum"); if(el){el.textContent=t; el.style.color=ok?"var(--ok,#2ecc71)":"var(--err,#e74c3c)";}};
+  const pushHazir=()=>"serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  async function pushAbone(){ if(!pushHazir()){pushDurum("Bu tarayıcı bildirimleri desteklemiyor.",false);return;} const izin=Notification.permission==="granted"?"granted":await Notification.requestPermission(); if(izin!=="granted"){pushDurum("Bildirim izni verilmedi (tarayıcı adres çubuğundaki kilit > Bildirimler).",false);return;} try{ const reg=await navigator.serviceWorker.register("/sw.js",{scope:"/"}); await navigator.serviceWorker.ready; const k=await API.pushKey(); const pad="=".repeat((4-k.key.length%4)%4); const raw=atob((k.key+pad).replace(/-/g,"+").replace(/_/g,"/")); const ak=new Uint8Array(raw.length); for(let i=0;i<raw.length;i++) ak[i]=raw.charCodeAt(i); let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ak}); await API.pushSubscribe(sub.toJSON()); Prefs.set("desktopNotif",true); if($("#desk"))$("#desk").checked=true; pushDurum("Bildirim açık ✓ Bu cihaza bildirim gelecek.",true); }catch(err){ pushDurum("Abonelik olmadı: "+(err&&err.message||err),false); } }
+  if($("#btnPushAc")) $("#btnPushAc").onclick=pushAbone;
+  if($("#btnPushTest")) $("#btnPushTest").onclick=async()=>{ try{ const r=await API.post("/api/push/test",{}); pushDurum("Test gönderildi: "+JSON.stringify(r), true); }catch(err){ pushDurum("Test hatası: "+(err&&err.message||err),false); } };
+  if(pushHazir()){ navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(s=>{ if(s) pushDurum("Bildirim açık ✓",true); else pushDurum("Bildirim kapalı — 'Bildirimi aç' butonuna bas.",false); }).catch(()=>{}); }
   $("#prev").onchange=e=>Prefs.set("previews",e.target.checked);
   $("#enter").onchange=e=>Prefs.set("enterToSend",e.target.checked);
   $("#chpass").onclick=async()=>{
