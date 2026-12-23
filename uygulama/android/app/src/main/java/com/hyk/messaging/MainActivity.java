@@ -40,7 +40,7 @@ import java.util.List;
  */
 public class MainActivity extends AppCompatActivity {
 
-    public static final String TEMEL = "https://hyk.onrender.com";
+    public static final String TEMEL = "https://hyk-test.onrender.com";
     public static final String KANAL_MESAJ = "hyk_mesaj";
     public static final String KANAL_ARAMA = "hyk_arama";
 
@@ -90,7 +90,7 @@ public class MainActivity extends AppCompatActivity {
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
                 String host = u.getHost() == null ? "" : u.getHost();
-                if (host.endsWith("hyk.onrender.com")) return false;   // uygulama içinde
+                if (host.endsWith("hyk-test.onrender.com")) return false;   // uygulama içinde
                 startActivity(new Intent(Intent.ACTION_VIEW, u));       // dış site: tarayıcı
                 return true;
             }
@@ -152,8 +152,8 @@ public class MainActivity extends AppCompatActivity {
     private String hedefUrl(Intent i) {
         if (i != null && i.getData() != null) {
             String tam = i.getData().toString();
-            int k = tam.indexOf("hyk.onrender.com");
-            if (k >= 0) return TEMEL + tam.substring(k + "hyk.onrender.com".length());
+            int k = tam.indexOf("hyk-test.onrender.com");
+            if (k >= 0) return TEMEL + tam.substring(k + "hyk-test.onrender.com".length());
         }
         String chat = i != null ? i.getStringExtra("chat") : null;
         String call = i != null ? i.getStringExtra("call") : null;
