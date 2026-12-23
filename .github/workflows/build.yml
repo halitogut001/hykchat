@@ -65,6 +65,31 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ hashFiles('uygulama/android/**/*.gradle') }}
 
+      - name: google-services.json hazirla (secret varsa)
+        working-directory: uygulama/android/app
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+            echo "google-services.json yazildi"
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON secret tanimli degil - Firebase olmadan derleniyor"
+          fi
+
+      - name: Imza anahtari hazirla (secret varsa)
+        working-directory: uygulama/android/app
+        env:
+          HYK_KEYSTORE_B64: ${{ secrets.HYK_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$HYK_KEYSTORE_B64" ]; then
+            printf '%s' "$HYK_KEYSTORE_B64" | base64 -d > anahtar.jks
+            echo "HYK_KEYSTORE=$PWD/anahtar.jks" >> $GITHUB_ENV
+            echo "imza anahtari yazildi"
+          else
+            echo "::warning::HYK_KEYSTORE_B64 secret tanimli degil - debug imzayla derlenecek"
+          fi
+
       - name: Debug APK derle
         working-directory: uygulama/android
         run: |
