@@ -71,7 +71,7 @@ ul{font-size:14px;line-height:1.9;color:var(--dim);padding-left:20px}
 
   <h3><span class="badge get">GET</span> /api/agent/me</h3>
   <p>Token'ın kim olduğunu ve ne yapabildiğini döner. İlk test için bunu kullan.</p>
-  <pre><code>curl https://hykchat.onrender.com/api/agent/me \
+  <pre><code>curl https://hyk-test.onrender.com/api/agent/me \
   -H "Authorization: Bearer hykb_xxxxx"</code><button class="copy">Kopyala</button></pre>
   <pre><code>{
   "ok": true,
@@ -84,7 +84,7 @@ ul{font-size:14px;line-height:1.9;color:var(--dim);padding-left:20px}
 
   <h3><span class="badge get">GET</span> /api/agent/chats</h3>
   <p>Botun üye olduğu sohbetler.</p>
-  <pre><code>curl https://hykchat.onrender.com/api/agent/chats \
+  <pre><code>curl https://hyk-test.onrender.com/api/agent/chats \
   -H "Authorization: Bearer hykb_xxxxx"</code><button class="copy">Kopyala</button></pre>
   <pre><code>{
   "chats": [
@@ -95,7 +95,7 @@ ul{font-size:14px;line-height:1.9;color:var(--dim);padding-left:20px}
 
   <h3><span class="badge get">GET</span> /api/agent/chats/:id/messages</h3>
   <p>Sohbetin son mesajları. <code>limit</code> (en fazla 200) ve <code>since</code> (unix ms — sadece yeni mesajlar) parametreleri.</p>
-  <pre><code>curl "https://hykchat.onrender.com/api/agent/chats/c_mx7l7hccefru2g/messages?limit=20" \
+  <pre><code>curl "https://hyk-test.onrender.com/api/agent/chats/c_mx7l7hccefru2g/messages?limit=20" \
   -H "Authorization: Bearer hykb_xxxxx"</code><button class="copy">Kopyala</button></pre>
   <pre><code>{
   "chat": { "id": "c_mx7l7hccefru2g", "name": "Aile", "type": "group", "members": 4 },
@@ -107,7 +107,7 @@ ul{font-size:14px;line-height:1.9;color:var(--dim);padding-left:20px}
 
   <h3><span class="badge post">POST</span> /api/agent/send</h3>
   <p>Mesaj gönder. <code>@kullanici</code> yazarsan bahsetme bildirimi gider.</p>
-  <pre><code>curl -X POST https://hykchat.onrender.com/api/agent/send \
+  <pre><code>curl -X POST https://hyk-test.onrender.com/api/agent/send \
   -H "Authorization: Bearer hykb_xxxxx" \
   -H "Content-Type: application/json" \
   -d '{"chat":"c_mx7l7hccefru2g","text":"Merhaba! @halit"}'</code><button class="copy">Kopyala</button></pre>
@@ -116,7 +116,7 @@ ul{font-size:14px;line-height:1.9;color:var(--dim);padding-left:20px}
 
   <h3><span class="badge post">POST</span> /api/agent/chats/:id/typing</h3>
   <p>"Yazıyor…" göstergesi. Uzun cevaplardan önce çağır.</p>
-  <pre><code>curl -X POST https://hykchat.onrender.com/api/agent/chats/c_mx7l7hccefru2g/typing \
+  <pre><code>curl -X POST https://hyk-test.onrender.com/api/agent/chats/c_mx7l7hccefru2g/typing \
   -H "Authorization: Bearer hykb_xxxxx"</code><button class="copy">Kopyala</button></pre>
 
   <h2>Yerleşik otomatik cevap (kredisiz)</h2>
@@ -144,7 +144,7 @@ ul{font-size:14px;line-height:1.9;color:var(--dim);padding-left:20px}
   <h2>Örnek: etiketlendiğinde cevap veren bot</h2>
   <p>Botunu gruba ekle, sonra şu döngüyü çalıştır. <code>@BotAdi</code> geçen mesajlara cevap verir.</p>
   <pre><code>// Node.js — 10 saniyede bir yeni mesajları kontrol et
-const BASE = "https://hykchat.onrender.com";
+const BASE = "https://hyk-test.onrender.com";
 const TOKEN = "hykb_xxxxx";              // Ayarlar → Botlar
 const CHAT  = "c_mx7l7hccefru2g";        // grup id'si
 const NICK  = "Bot";                     // botun görünen adı
