@@ -1,6 +1,6 @@
 /* HYK service worker — çevrimdışı kabuk, push bildirimi, bildirime tıklama
    Mevcut sayfa akışını DEĞİŞTİRMEZ: yalnızca /api/* dışındaki statikleri önbelleğe alır. */
-const SURUM = "hyk-v3";
+const SURUM = "hyk-v4";
 const KABUK = ["/", "/index.html", "/login.html", "/css/app.css?v=20261218q",
   "/js/app.js", "/js/api.js", "/js/ui.js", "/js/store.js", "/js/events.js",
   "/js/render.js", "/js/composer.js", "/js/panels.js", "/js/calls.js",
@@ -21,6 +21,8 @@ self.addEventListener("fetch", (e) => {
   if (u.origin !== location.origin) return;
   // API, canlı akış ve WebRTC ASLA önbelleğe alınmaz
   if (u.pathname.startsWith("/api/")) return;
+  // sw.js ve manifest asla önbelleğe alınmaz (güncelleme kendini kilitlemesin)
+  if (u.pathname === "/sw.js" || u.pathname === "/manifest.webmanifest") return;
 
   // gezinme: ağ önce, çevrimdışıysa kabuk
   if (req.mode === "navigate") {
