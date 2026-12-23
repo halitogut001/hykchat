@@ -63,6 +63,7 @@ const StickerData = {
 
 /* ---- GIF arama (ücretsiz; anahtar sırası: biri 403 dönerse diğerine geçilir) ---- */
 const GIPHY_KEYS = [
+  "15VncL8WN246MLiIXv7mpCwSuIxP6NRr",
   "Gc7131jiJuvI7IdN0HZ1D7nh0ow5BU6g",
   "dc6zaTOxFJmzC",
 ];
