@@ -61,6 +61,6 @@ public class HykApp extends Application {
     }
 
     public static String sunucu() {
-        return "https://hyk.onrender.com";
+        return "https://hyk-test.onrender.com";
     }
 }
