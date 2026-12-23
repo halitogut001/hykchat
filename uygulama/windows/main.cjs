@@ -12,7 +12,7 @@ const { app, BrowserWindow, Tray, Menu, Notification, ipcMain, globalShortcut,
 const path = require("path");
 const fs = require("fs");
 
-const URL_UYGULAMA = process.env.HYK_URL || "https://hyk.onrender.com";
+const URL_UYGULAMA = process.env.HYK_URL || "https://hyk-test.onrender.com";
 const IKON = path.join(__dirname, "build", "icon.ico");
 const AYAR_DOSYA = path.join(app.getPath("userData"), "ayarlar.json");
 
