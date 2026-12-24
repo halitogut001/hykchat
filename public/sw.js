@@ -1,6 +1,6 @@
 /* HYK service worker — çevrimdışı kabuk, push bildirimi, bildirime tıklama
    Mevcut sayfa akışını DEĞİŞTİRMEZ: yalnızca /api/* dışındaki statikleri önbelleğe alır. */
-const SURUM = "hyk-v8";
+const SURUM = "hyk-v9";
 const KABUK = ["/", "/index.html", "/login.html", "/css/app.css?v=20261218q",
   "/js/app.js", "/js/api.js", "/js/ui.js", "/js/store.js", "/js/events.js",
   "/js/render.js", "/js/composer.js", "/js/panels.js", "/js/calls.js",
@@ -98,6 +98,14 @@ self.addEventListener("notificationclick", (e) => {
   }));
 });
 
+/* Sayfaya cevap yolla: e.source bazen null olur, o yuzden tum pencerelere de yolla */
+function geriYolla(mesaj) {
+  try { if (typeof e !== "undefined") {} } catch (x) {}
+  return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+    cs.forEach((c) => { try { c.postMessage(mesaj); } catch (x) {} });
+  });
+}
+
 /* ---------- sayfadan gelen mesajlar (abonelik yenileme vb.) ---------- */
 self.addEventListener("message", (e) => {
   if (e.data && e.data.tip === "atla-bekleme") self.skipWaiting();
@@ -105,15 +113,13 @@ self.addEventListener("message", (e) => {
   // calisip calismadigini olcer ve sonucu sayfaya geri yollar.
   if (e.data && e.data.tip === "yerel-test") {
     console.log("[sw] yerel-test alindi");
+    const kaynak = e.source;
     e.waitUntil(self.registration.showNotification("HYK — yerel test", {
       body: "Service worker bildirimi gosterebiliyor.",
       icon: "/img/icon-256.png",
       badge: "/img/icon-192.png",
       tag: "hyk-yerel-test"
-    }).then(() => {
-      if (e.source) e.source.postMessage({ tip: "yerel-test-sonuc", ok: true });
-    }).catch((err) => {
-      if (e.source) e.source.postMessage({ tip: "yerel-test-sonuc", ok: false, hata: String(err && err.message || err) });
-    }));
+    }).then(() => geriYolla({ tip: "yerel-test-sonuc", ok: true }))
+      .catch((err) => geriYolla({ tip: "yerel-test-sonuc", ok: false, hata: String(err && err.message || err) })));
   }
 });
