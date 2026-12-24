@@ -1,6 +1,6 @@
 /* HYK service worker — çevrimdışı kabuk, push bildirimi, bildirime tıklama
    Mevcut sayfa akışını DEĞİŞTİRMEZ: yalnızca /api/* dışındaki statikleri önbelleğe alır. */
-const SURUM = "hyk-v6";
+const SURUM = "hyk-v7";
 const KABUK = ["/", "/index.html", "/login.html", "/css/app.css?v=20261218q",
   "/js/app.js", "/js/api.js", "/js/ui.js", "/js/store.js", "/js/events.js",
   "/js/render.js", "/js/composer.js", "/js/panels.js", "/js/calls.js",
@@ -101,4 +101,18 @@ self.addEventListener("notificationclick", (e) => {
 /* ---------- sayfadan gelen mesajlar (abonelik yenileme vb.) ---------- */
 self.addEventListener("message", (e) => {
   if (e.data && e.data.tip === "atla-bekleme") self.skipWaiting();
+  // Sayfadan "yerel bildirim testi": push olayi gelmeden showNotification'in
+  // calisip calismadigini olcer ve sonucu sayfaya geri yollar.
+  if (e.data && e.data.tip === "yerel-test") {
+    e.waitUntil(self.registration.showNotification("HYK — yerel test", {
+      body: "Service worker bildirimi gosterebiliyor.",
+      icon: "/img/icon-256.png",
+      badge: "/img/icon-192.png",
+      tag: "hyk-yerel-test"
+    }).then(() => {
+      if (e.source) e.source.postMessage({ tip: "yerel-test-sonuc", ok: true });
+    }).catch((err) => {
+      if (e.source) e.source.postMessage({ tip: "yerel-test-sonuc", ok: false, hata: String(err && err.message || err) });
+    }));
+  }
 });
