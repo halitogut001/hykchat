@@ -46,6 +46,7 @@ input[type=range]{width:100%}
     <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
       <button class="btn" id="btnPushAc">🔔 Bildirimi aç</button>
       <button class="btn ghost" id="btnPushTest">Test bildirimi gönder</button>
+      <button class="btn ghost" id="btnPushYerel">Yerel bildirim testi</button>
     </div>
     <div class="sub" id="pushDurum" style="margin:8px 0 0;font-size:12px"></div>
   </div>
@@ -129,6 +130,22 @@ if (typeof window.API === "undefined") {
   const pushHazir=()=>"serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   async function pushAbone(){ if(!pushHazir()){pushDurum("Bu tarayıcı bildirimleri desteklemiyor.",false);return;} const izin=Notification.permission==="granted"?"granted":await Notification.requestPermission(); if(izin!=="granted"){pushDurum("Bildirim izni verilmedi (tarayıcı adres çubuğundaki kilit > Bildirimler).",false);return;} try{ const reg=await navigator.serviceWorker.register("/sw.js",{scope:"/"}); await navigator.serviceWorker.ready; const k=await API.pushKey(); const pad="=".repeat((4-k.key.length%4)%4); const raw=atob((k.key+pad).replace(/-/g,"+").replace(/_/g,"/")); const ak=new Uint8Array(raw.length); for(let i=0;i<raw.length;i++) ak[i]=raw.charCodeAt(i); let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ak}); await API.pushSubscribe(sub.toJSON()); Prefs.set("desktopNotif",true); if($("#desk"))$("#desk").checked=true; pushDurum("Bildirim açık ✓ Bu cihaza bildirim gelecek.",true); }catch(err){ pushDurum("Abonelik olmadı: "+(err&&err.message||err),false); } }
   if($("#btnPushAc")) $("#btnPushAc").onclick=pushAbone;
+  /* yerel bildirim testi: service worker'a mesaj yollayip showNotification'i dener */
+  if($("#btnPushYerel")) $("#btnPushYerel").onclick=async()=>{
+    try{
+      const reg=await navigator.serviceWorker.ready;
+      if(!reg.active) return pushDurum("Service worker hazır değil — sayfayı yenile.",false);
+      pushDurum("Yerel test gönderiliyor...",true);
+      navigator.serviceWorker.addEventListener("message", function dinle(ev){
+        if(ev.data && ev.data.tip==="yerel-test-sonuc"){
+          navigator.serviceWorker.removeEventListener("message",dinle);
+          if(ev.data.ok) pushDurum("Yerel bildirim gösterildi ✓ (service worker sağlam)",true);
+          else pushDurum("Yerel bildirim HATA: "+(ev.data.hata||"bilinmiyor"),false);
+        }
+      });
+      reg.active.postMessage({tip:"yerel-test"});
+    }catch(err){ pushDurum("Yerel test hatası: "+(err&&err.message||err),false); }
+  };
   if($("#btnPushTest")) $("#btnPushTest").onclick=async()=>{
     try{
       const r=await API.post("/api/push/test",{});
