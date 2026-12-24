@@ -1,6 +1,6 @@
 /* HYK service worker — çevrimdışı kabuk, push bildirimi, bildirime tıklama
    Mevcut sayfa akışını DEĞİŞTİRMEZ: yalnızca /api/* dışındaki statikleri önbelleğe alır. */
-const SURUM = "hyk-v5";
+const SURUM = "hyk-v6";
 const KABUK = ["/", "/index.html", "/login.html", "/css/app.css?v=20261218q",
   "/js/app.js", "/js/api.js", "/js/ui.js", "/js/store.js", "/js/events.js",
   "/js/render.js", "/js/composer.js", "/js/panels.js", "/js/calls.js",
@@ -49,7 +49,7 @@ self.addEventListener("push", (e) => {
   const sec = {
     body: govde,
     icon: d.icon || "/img/icon-256.png",
-    image: d.image || undefined,
+    image: d.image || "/img/icon-512.png",
     badge: "/img/icon-192.png",
     tag: d.tag || (arama ? "call-" + (d.callId || "") : "msg-" + (d.chat || "")),
     renotify: !!arama,
