@@ -1,6 +1,6 @@
 /* HYK service worker — çevrimdışı kabuk, push bildirimi, bildirime tıklama
    Mevcut sayfa akışını DEĞİŞTİRMEZ: yalnızca /api/* dışındaki statikleri önbelleğe alır. */
-const SURUM = "hyk-v9";
+const SURUM = "hyk-v10";
 const KABUK = ["/", "/index.html", "/login.html", "/css/app.css?v=20261218q",
   "/js/app.js", "/js/api.js", "/js/ui.js", "/js/store.js", "/js/events.js",
   "/js/render.js", "/js/composer.js", "/js/panels.js", "/js/calls.js",
@@ -51,8 +51,8 @@ self.addEventListener("push", (e) => {
     icon: d.icon || "/img/icon-256.png",
     image: d.image || "/img/icon-512.png",
     badge: "/img/icon-192.png",
-    tag: d.tag || (arama ? "call-" + (d.callId || "") : "msg-" + (d.chat || "")),
-    renotify: !!arama,
+    tag: d.tag || (arama ? "call-" + (d.callId || "") : "msg-" + (d.chat || "") + "-" + Date.now()),
+    renotify: true,
     requireInteraction: !!arama,
     silent: !!d.silent,
     data: { url: d.url || "/", chat: d.chat || null, kind: d.kind || "msg", callId: d.callId || null },
@@ -118,7 +118,8 @@ self.addEventListener("message", (e) => {
       body: "Service worker bildirimi gosterebiliyor.",
       icon: "/img/icon-256.png",
       badge: "/img/icon-192.png",
-      tag: "hyk-yerel-test"
+      tag: "hyk-yerel-test-" + Date.now(),
+      renotify: true
     }).then(() => geriYolla({ tip: "yerel-test-sonuc", ok: true }))
       .catch((err) => geriYolla({ tip: "yerel-test-sonuc", ok: false, hata: String(err && err.message || err) })));
   }
