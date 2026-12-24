@@ -129,7 +129,16 @@ if (typeof window.API === "undefined") {
   const pushHazir=()=>"serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   async function pushAbone(){ if(!pushHazir()){pushDurum("Bu tarayıcı bildirimleri desteklemiyor.",false);return;} const izin=Notification.permission==="granted"?"granted":await Notification.requestPermission(); if(izin!=="granted"){pushDurum("Bildirim izni verilmedi (tarayıcı adres çubuğundaki kilit > Bildirimler).",false);return;} try{ const reg=await navigator.serviceWorker.register("/sw.js",{scope:"/"}); await navigator.serviceWorker.ready; const k=await API.pushKey(); const pad="=".repeat((4-k.key.length%4)%4); const raw=atob((k.key+pad).replace(/-/g,"+").replace(/_/g,"/")); const ak=new Uint8Array(raw.length); for(let i=0;i<raw.length;i++) ak[i]=raw.charCodeAt(i); let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ak}); await API.pushSubscribe(sub.toJSON()); Prefs.set("desktopNotif",true); if($("#desk"))$("#desk").checked=true; pushDurum("Bildirim açık ✓ Bu cihaza bildirim gelecek.",true); }catch(err){ pushDurum("Abonelik olmadı: "+(err&&err.message||err),false); } }
   if($("#btnPushAc")) $("#btnPushAc").onclick=pushAbone;
-  if($("#btnPushTest")) $("#btnPushTest").onclick=async()=>{ try{ const r=await API.post("/api/push/test",{}); pushDurum("Test gönderildi: "+JSON.stringify(r), true); }catch(err){ pushDurum("Test hatası: "+(err&&err.message||err),false); } };
+  if($("#btnPushTest")) $("#btnPushTest").onclick=async()=>{
+    try{
+      const r=await API.post("/api/push/test",{});
+      let ek="";
+      // Sunucu gonderdi mi? Gonderemediyse sebebini yaz.
+      if(r && r.gonderildi===0) ek=" — bu cihaza kayitli abonelik yok, once 'Bildirimi aç'a bas.";
+      else if(r && r.hata>0) ek=" — sunucu gönderdi ama tarayıcı reddetti (hata:"+r.hata+").";
+      pushDurum("Test gönderildi: "+JSON.stringify(r)+ek, !!(r&&r.gonderildi>0));
+    }catch(err){ pushDurum("Test hatası: "+(err&&err.message||err),false); }
+  };
   if(pushHazir()){ navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(s=>{ if(s) pushDurum("Bildirim açık ✓",true); else pushDurum("Bildirim kapalı — 'Bildirimi aç' butonuna bas.",false); }).catch(()=>{}); }
   $("#prev").onchange=e=>Prefs.set("previews",e.target.checked);
   $("#enter").onchange=e=>Prefs.set("enterToSend",e.target.checked);
