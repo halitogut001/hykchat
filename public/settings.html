@@ -155,6 +155,7 @@ if (typeof window.API === "undefined") {
     try{
       const r=await API.post("/api/push/test",{});
       let ek="";
+      if(r && r.bekle) ek=" — "+r.bekle+" saniye sonra tekrar dene.";
       // Sunucu gonderdi mi? Gonderemediyse sebebini yaz.
       if(r && r.gonderildi===0) ek=" — bu cihaza kayitli abonelik yok, once 'Bildirimi aç'a bas.";
       else if(r && r.hata>0) ek=" — sunucu gönderdi ama tarayıcı reddetti (hata:"+r.hata+").";
