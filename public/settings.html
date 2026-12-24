@@ -136,14 +136,19 @@ if (typeof window.API === "undefined") {
       const reg=await navigator.serviceWorker.ready;
       if(!reg.active) return pushDurum("Service worker hazır değil — sayfayı yenile.",false);
       pushDurum("Yerel test gönderiliyor...",true);
-      navigator.serviceWorker.addEventListener("message", function dinle(ev){
+      let cevapGeldi=false;
+      const dinle=(ev)=>{
         if(ev.data && ev.data.tip==="yerel-test-sonuc"){
+          cevapGeldi=true;
           navigator.serviceWorker.removeEventListener("message",dinle);
           if(ev.data.ok) pushDurum("Yerel bildirim gösterildi ✓ (service worker sağlam)",true);
           else pushDurum("Yerel bildirim HATA: "+(ev.data.hata||"bilinmiyor"),false);
         }
-      });
+      };
+      navigator.serviceWorker.addEventListener("message",dinle);
       reg.active.postMessage({tip:"yerel-test"});
+      // 6 saniye içinde cevap gelmezse sebebi yaz (sw mesajı almıyor olabilir)
+      setTimeout(()=>{ if(!cevapGeldi){ navigator.serviceWorker.removeEventListener("message",dinle); pushDurum("Cevap gelmedi: service worker mesajı almadı ya da bildirim hiç çağrılmadı. Sayfayı Ctrl+Shift+R ile yenileyip tekrar dene.",false); } }, 6000);
     }catch(err){ pushDurum("Yerel test hatası: "+(err&&err.message||err),false); }
   };
   if($("#btnPushTest")) $("#btnPushTest").onclick=async()=>{
